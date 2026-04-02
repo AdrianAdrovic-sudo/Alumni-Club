@@ -640,24 +640,6 @@ export default function MyProfile() {
                       onChange={handleEditChange}
                     />
 
-                    {/* EMAIL: READ-ONLY */}
-                    <FormField
-                      icon={<Mail />}
-                      label="Email"
-                      name="email"
-                      value={editFormData.email}
-                      onChange={handleEditChange}
-                      readOnly
-                    />
-
-                    <FormField
-                      icon={<Briefcase />}
-                      label="Pozicija"
-                      name="pozicija"
-                      value={editFormData.pozicija}
-                      onChange={handleEditChange}
-                    />
-
                     <FormSelect
                       icon={<BookOpen />}
                       label="Nivo studija"
