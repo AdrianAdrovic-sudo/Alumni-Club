@@ -177,12 +177,14 @@ class AuthService {
   async resetConfirm(
     username: string,
     email: string,
+    code: string,
     newPassword: string
   ): Promise<ResetConfirmResponse> {
     try {
       const response = await api.post<ResetConfirmResponse>("/auth/reset-confirm", {
         username,
         email,
+        code,
         newPassword,
       });
       return response.data; // { message }

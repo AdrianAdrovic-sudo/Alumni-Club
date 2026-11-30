@@ -25,7 +25,7 @@ if (!fs.existsSync(zipUploadsDir)) {
 }
 const upload = multer({ dest: csvUploadsDir });
 
-router.post("/upload-csv", upload.single("file"), async (req, res) => {
+router.post("/upload-csv", authenticate, upload.single("file"), async (req, res) => {
   const results: any[] = [];
 
   if (!req.file) {
@@ -345,7 +345,7 @@ const zipUpload = multer({
     cb(null, true);
   },
 });
-router.post("/upload-pdf/:id", pdfUpload.single("file"), async (req, res) => {
+router.post("/upload-pdf/:id", authenticate, pdfUpload.single("file"), async (req, res) => {
   try {
     const thesisId = Number(req.params.id);
     const { type, title, year } = req.body as {
@@ -427,7 +427,7 @@ router.post("/upload-pdf/:id", pdfUpload.single("file"), async (req, res) => {
 });
 
 
-router.post("/upload-zip/:id", zipUpload.single("file"), async (req, res) => {
+router.post("/upload-zip/:id", authenticate, zipUpload.single("file"), async (req, res) => {
   try {
     const thesisId = Number(req.params.id);
 

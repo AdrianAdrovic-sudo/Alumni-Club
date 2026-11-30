@@ -52,17 +52,24 @@ export const getAlumniProfile = async (req: Request, res: Response) => {
       },
     });
 
-    console.log("Found user:", user);
-    console.log("User position:", user?.position);
-    console.log("User study_level:", user?.study_level);
-    console.log("User study_direction:", user?.study_direction);
-
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
 
+    // Privatan profil — vrati samo minimalne podatke
     if (!user.is_public) {
-      return res.status(403).json({ message: "Profile is private" });
+      return res.json({
+        user: {
+          id: user.id,
+          first_name: user.first_name,
+          last_name: user.last_name,
+          email: user.email,
+          position: user.position,
+          occupation: user.occupation,
+          profile_picture: user.profile_picture,
+          is_public: false,
+        },
+      });
     }
 
     return res.json({ user });

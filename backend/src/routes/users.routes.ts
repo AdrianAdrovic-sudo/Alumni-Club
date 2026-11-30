@@ -7,6 +7,7 @@ import {
   updateMyProfile,
   uploadAvatarHandler,
   uploadCvHandler,
+  changePassword,
 } from "../controllers/users.controller";
 import { uploadAvatar, uploadCv } from "../middlewares/upload.middleware";
 
@@ -21,5 +22,7 @@ router.put("/me", authenticate, updateMyProfile);
 router.post("/me/avatar", authenticate, uploadAvatar, uploadAvatarHandler);
 
 router.post("/me/cv", authenticate, uploadCv, uploadCvHandler);
+
+router.post("/me/change-password", authenticate, changePassword);
 
 export default router;

@@ -1,6 +1,7 @@
 // src/controllers/users.controller.ts
 import { Request, Response } from "express";
 import prisma from "../prisma";
+import bcrypt from "bcryptjs";
 
 export async function searchUsers(req: Request, res: Response) {
   const query = String(req.query.query || "").trim();
@@ -295,5 +296,50 @@ export async function uploadCvHandler(req: Request, res: Response) {
   } catch (error) {
     console.error("uploadCvHandler error:", error);
     return res.status(500).json({ message: "Failed to upload CV" });
+  }
+}
+
+// promjena šifre — zahtijeva trenutnu šifru
+export async function changePassword(req: Request, res: Response) {
+  if (!req.user) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  const { currentPassword, newPassword } = req.body;
+
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({ message: "Trenutna i nova šifra su obavezne." });
+  }
+
+  if (newPassword.length < 6) {
+    return res.status(400).json({ message: "Nova šifra mora imati najmanje 6 karaktera." });
+  }
+
+  try {
+    const user = await prisma.users.findUnique({
+      where: { id: req.user.id },
+      select: { password_hash: true },
+    });
+
+    if (!user) {
+      return res.status(404).json({ message: "Korisnik nije pronađen." });
+    }
+
+    const valid = await bcrypt.compare(currentPassword, user.password_hash);
+    if (!valid) {
+      return res.status(400).json({ message: "Trenutna šifra nije ispravna." });
+    }
+
+    const newHash = await bcrypt.hash(newPassword, 10);
+
+    await prisma.users.update({
+      where: { id: req.user.id },
+      data: { password_hash: newHash },
+    });
+
+    return res.json({ message: "Šifra je uspješno promijenjena." });
+  } catch (error) {
+    console.error("changePassword error:", error);
+    return res.status(500).json({ message: "Došlo je do greške." });
   }
 }

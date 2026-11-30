@@ -48,6 +48,10 @@ export default function MyProfile() {
 
   const [profilnaSlika, setProfilnaSlika] = useState<string | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
+  const [passwordMsg, setPasswordMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [passwordLoading, setPasswordLoading] = useState(false);
   const [editFormData, setEditFormData] = useState<
     ProfileData & {
       profilnaSlikaFile: File | null;
@@ -352,6 +356,42 @@ export default function MyProfile() {
   );
 
   // Sidebar menu items
+  const handleChangePassword = async () => {
+    setPasswordMsg(null);
+    if (!passwordForm.currentPassword || !passwordForm.newPassword || !passwordForm.confirmPassword) {
+      setPasswordMsg({ type: "error", text: "Sva polja su obavezna." });
+      return;
+    }
+    if (passwordForm.newPassword.length < 6) {
+      setPasswordMsg({ type: "error", text: "Nova šifra mora imati najmanje 6 karaktera." });
+      return;
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      setPasswordMsg({ type: "error", text: "Nove šifre se ne poklapaju." });
+      return;
+    }
+    try {
+      setPasswordLoading(true);
+      const token = localStorage.getItem("token");
+      const res = await fetch(`${API_BASE_URL}/api/users/me/change-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ currentPassword: passwordForm.currentPassword, newPassword: passwordForm.newPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPasswordMsg({ type: "error", text: data.message || "Greška pri promjeni šifre." });
+        return;
+      }
+      setPasswordMsg({ type: "success", text: "Šifra je uspješno promijenjena!" });
+      setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+    } catch {
+      setPasswordMsg({ type: "error", text: "Greška pri promjeni šifre." });
+    } finally {
+      setPasswordLoading(false);
+    }
+  };
+
   const menuItems = [
     {
       icon: <Edit className="w-5 h-5" />,
@@ -361,19 +401,31 @@ export default function MyProfile() {
       bg: "hover:bg-blue-50",
     },
     {
-      icon: <Image className="w-5 h-5" />,
-      label: "Promijeni sliku",
-      action: () => document.getElementById("avatar-upload")?.click(),
-      color: "text-[#294a70] hover:text-[#1f3854]",
-      bg: "hover:bg-blue-50",
+      icon: profileData.javniProfil ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />,
+      label: profileData.javniProfil ? "Profil je javan — klikni za privatni" : "Profil je privatan — klikni za javni",
+      action: async () => {
+        const newValue = !profileData.javniProfil;
+        setProfileData((prev) => ({ ...prev, javniProfil: newValue }));
+        try {
+          const token = localStorage.getItem("token");
+          await fetch(`${API_BASE_URL}/api/users/me`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ javniProfil: newValue }),
+          });
+        } catch (err) {
+          console.error("Greška pri snimanju privatnosti:", err);
+          // vrati na staro ako je greška
+          setProfileData((prev) => ({ ...prev, javniProfil: !newValue }));
+        }
+      },
+      color: profileData.javniProfil ? "text-green-700 hover:text-green-900" : "text-gray-500 hover:text-gray-700",
+      bg: profileData.javniProfil ? "hover:bg-green-50" : "hover:bg-gray-100",
     },
     {
-      icon: <Shield className="w-5 h-5" />,
-      label: "Privatnost",
-      action: () => {
-        setProfileData((prev) => ({ ...prev, javniProfil: !prev.javniProfil }));
-        // TODO: Save to backend immediately
-      },
+      icon: <EyeOff className="w-5 h-5" />,
+      label: "Promjena šifre",
+      action: () => { setIsPasswordModalOpen(true); setPasswordMsg(null); setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" }); },
       color: "text-[#294a70] hover:text-[#1f3854]",
       bg: "hover:bg-blue-50",
     },

@@ -87,11 +87,10 @@ const Button: React.FC<
   );
 };
 
-const AlumniMemberCard = ({ member }: { member: AlumniMember }) => {
+const AlumniMemberCard = ({ member, onPrivateClick }: { member: AlumniMember; onPrivateClick: () => void }) => {
   const navigate = useNavigate();
 
   const handleClick = () => {
-    if (!member.isPublic) return;
     navigate(`/alumni/${member.id}`);
   };
 
@@ -112,13 +111,8 @@ const AlumniMemberCard = ({ member }: { member: AlumniMember }) => {
         <h6 className="md:text-md text-white">{member.jobTitle}</h6>
       </div>
       {member.description && (
-        <p className="text-white text-sm opacity-90 break-all">{member.description}</p>
+        <p className="text-white text-sm opacity-80 break-all">{member.description}</p>
       )}
-      <div className="mt-6 grid grid-flow-col grid-cols-[max-content] gap-3.5 self-center">
-        {member.socialLinks.map((link: SocialLink, index: number) => (
-          <a key={index} href={link.href}>{link.icon}</a>
-        ))}
-      </div>
     </div>
   );
 };
@@ -130,7 +124,6 @@ export const AlumniDirectory = (props: AlumniDirectoryProps) => {
   };
 
   const navigate = useNavigate();
-  const [showPrivatePopup, setShowPrivatePopup] = useState(false);
   const [alumniMembers, setAlumniMembers] = useState<AlumniMember[]>([]);
   const [directoryLoading, setDirectoryLoading] = useState(true);
 
@@ -210,9 +203,8 @@ export const AlumniDirectory = (props: AlumniDirectoryProps) => {
                 key={index}
                 className="animate-slide-up opacity-0"
                 style={{ animationDelay: `${600 + index * 150}ms`, animationFillMode: "forwards" }}
-                onClick={() => { if (!member.isPublic) setShowPrivatePopup(true); }}
               >
-                <AlumniMemberCard member={member} />
+                <AlumniMemberCard member={member} onPrivateClick={() => {}} />
               </div>
             ))}
           </div>
@@ -237,21 +229,6 @@ export const AlumniDirectory = (props: AlumniDirectoryProps) => {
           )}
         </div>
       </section>
-
-      {showPrivatePopup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <div className="bg-white rounded-xl p-6 shadow-xl text-center w-[320px]">
-            <h3 className="text-lg font-bold mb-2 text-[#294a70]">Privatni profil</h3>
-            <p className="text-gray-600 mb-4">Ovaj profil je privatan i nije dostupan za pregled.</p>
-            <button
-              onClick={() => setShowPrivatePopup(false)}
-              className="px-5 py-2 bg-[#294a70] text-white rounded-lg hover:bg-[#1f3854]"
-            >
-              U redu
-            </button>
-          </div>
-        </div>
-      )}
     </>
   );
 };

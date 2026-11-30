@@ -194,7 +194,7 @@ const translations: Record<Language, TranslationKeys> = {
     'home.alumniDay.networkingDesc': 'Povezivanje sa\nkolegama i mentorima',
     'home.alumniDay.workshops': 'Radionice',
     'home.alumniDay.workshopsDesc': 'Edukativni sadržaji\ni stručno usavršavanje',
-    'home.alumniDay.welcomeTitle': 'Svi su Dobrodošli!',
+    'home.alumniDay.welcomeTitle': 'Svi su dobrodošli!',
     'home.alumniDay.welcomeText': 'Dan alumnista je prilika za sve nas da se okupimo, podijelimo uspjehe i iskustva, te gradimo još jače veze u našoj zajednici. Bez obzira na godinu diplomiranja ili trenutnu poziciju - svaki alumni je dragocjen dio naše velike porodice.',
     'home.alumniDay.quote': '"Zajedno smo jači - svaki glas, svako iskustvo, svaki uspjeh čini našu zajednicu bogatijom."',
     'home.alumniDay.students': 'Studenti',

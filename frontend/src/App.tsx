@@ -24,6 +24,7 @@ import PublicEventList from "./pages/PublicEventList";
 import PublicEventDetails from "./pages/PublicEventDetails";
 import AdminEventDetails from "./pages/AdminEventDetails";
 import Enroll from "./pages/Enroll";
+import PublicCalendar from "./pages/PublicCalendar";
 
 export default function App() {
   return (
@@ -116,6 +117,8 @@ export default function App() {
             <Route path="/events" element={<PublicEventList />} />
             <Route path="/events/:id" element={<PublicEventDetails />} />
             <Route path="/enroll" element={<Enroll />} />
+            <Route path="/inbox" element={<Messages />} />
+            <Route path="/calendar" element={<PublicCalendar />} />
 
           </Routes>
         </main>

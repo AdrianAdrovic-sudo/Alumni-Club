@@ -57,7 +57,7 @@ router.get("/", async (req, res) => {
   try {
     const events = await prisma.events.findMany({
       where: {
-        status: status ? (status as any) : undefined,
+        status: status ? (status as any) : EventStatus.Published,
         start_time: startDate ? { gte: new Date(startDate as string) } : undefined,
         end_time: endDate ? { lte: new Date(endDate as string) } : undefined,
         OR: search

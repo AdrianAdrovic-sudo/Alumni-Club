@@ -2,6 +2,7 @@
 import { Router } from "express";
 import { loginUser } from "../services/auth.service";
 import { resetCheck, resetConfirm } from "../controllers/auth.controller";
+import { authenticate } from "../middlewares/auth.middleware";
 
 const router = Router();
 
@@ -14,6 +15,11 @@ router.post("/login", async (req, res) => {
   } catch (error: any) {
     res.status(401).json({ error: error.message });
   }
+});
+
+// Token verification – poziva ga AuthContext pri svakom učitavanju stranice
+router.get("/verify", authenticate, (req, res) => {
+  res.json({ valid: true, user: req.user });
 });
 
 /**

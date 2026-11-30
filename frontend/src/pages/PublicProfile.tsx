@@ -25,13 +25,7 @@ export default function PublicProfile() {
   useEffect(() => {
     const load = async () => {
       try {
-        console.log("Loading profile for ID:", id);
         const res = await api.get(`/alumni/${id}`);
-        console.log("Profile data received:", res.data);
-        console.log("User position:", res.data.user.position);
-        console.log("User study_level:", res.data.user.study_level);
-        console.log("User study_direction:", res.data.user.study_direction);
-        console.log("User cv_url:", res.data.user.cv_url);
         setUser(res.data.user);
       } catch (err) {
         console.error("Profile load error:", err);
@@ -49,13 +43,54 @@ export default function PublicProfile() {
 
   if (!user) {
     return (
-      <div className="text-center text-white py-20">
-        Profil nije pronađen.
+      <div className="min-h-screen bg-[#294a70] flex items-center justify-center px-4">
+        <div className="bg-white rounded-2xl shadow-xl p-10 max-w-sm w-full text-center">
+          <h2 className="text-xl font-bold text-[#294a70] mb-2">Profil nije pronađen</h2>
+          <button
+            onClick={() => navigate("/AlumniDirectory")}
+            className="mt-4 px-6 py-2 bg-[#294a70] text-white rounded-lg hover:bg-[#1f3854] transition font-semibold"
+          >
+            Nazad na direktorij
+          </button>
+        </div>
       </div>
     );
   }
 
-  console.log("Rendering profile for user:", user);
+  // Privatni profil — samo ime, prezime, pozicija i email
+  if (!user.is_public) {
+    return (
+      <div className="w-full min-h-screen bg-gray-50">
+        <div className="bg-[#294a70] text-white py-16 text-center">
+          <img
+            src={
+              user.profile_picture
+                ? `${API_BASE_URL}${user.profile_picture}?t=${Date.now()}`
+                : "https://via.placeholder.com/120"
+            }
+            className="w-32 h-32 mx-auto rounded-full object-cover border-4 border-white shadow-lg"
+          />
+          <h1 className="mt-4 text-3xl font-bold">
+            {user.first_name} {user.last_name}
+          </h1>
+          {(user.position || user.occupation) && (
+            <p className="text-lg opacity-90 mt-1">{user.position || user.occupation}</p>
+          )}
+        </div>
+        <div className="max-w-sm mx-auto py-10 px-6">
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-4">
+            <div className="flex items-center gap-3">
+              <Mail size={16} className="text-[#294a70]" />
+              <div>
+                <p className="text-sm text-gray-500">Email</p>
+                <p className="text-base font-medium text-gray-900">{user.email}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const formatDate = (dateString: string) => {
     if (!dateString) return "Nije navedeno";
