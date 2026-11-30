@@ -23,7 +23,30 @@ if (!fs.existsSync(pdfUploadsDir)) {
 if (!fs.existsSync(zipUploadsDir)) {
   fs.mkdirSync(zipUploadsDir, { recursive: true });
 }
-const upload = multer({ dest: csvUploadsDir });
+const upload = multer({
+  dest: csvUploadsDir,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const ok = /\.csv$/i.test(file.originalname) || /csv|excel|text\/plain/i.test(file.mimetype);
+    if (!ok) return cb(new Error("Dozvoljeni su samo CSV fajlovi"));
+    cb(null, true);
+  },
+});
+
+/** Briše privremeni/uploadovani fajl ako postoji. */
+const safeUnlink = (p?: string) => {
+  try {
+    if (p && fs.existsSync(p)) fs.unlinkSync(p);
+  } catch (e) {
+    console.error("unlink error:", e);
+  }
+};
+
+/** Excel (sr/me/hr regionalne postavke) snima CSV sa ';', ostali sa ','. */
+const detectSeparator = (filePath: string): string => {
+  const head = fs.readFileSync(filePath, "utf8").split(/\r?\n/)[0] || "";
+  return (head.match(/;/g) || []).length > (head.match(/,/g) || []).length ? ";" : ",";
+};
 
 router.post("/upload-csv", authenticate, requireAdmin, upload.single("file"), async (req, res) => {
   const results: any[] = [];
@@ -37,8 +60,10 @@ router.post("/upload-csv", authenticate, requireAdmin, upload.single("file"), as
     value.trim().toLowerCase().replace(/\s+/g, " ");
 
   fs.createReadStream(filePath)
-    .pipe(csv())
-    .on("data", (data) => results.push(data))
+    .pipe(csv({ separator: detectSeparator(filePath) }))
+    .on("data", (data) => {
+      if (results.length < 5000) results.push(data);
+    })
     .on("end", async () => {
       try {
         const seenTitles = new Map<string, number[]>();
@@ -83,9 +108,7 @@ router.post("/upload-csv", authenticate, requireAdmin, upload.single("file"), as
               });
 
             if (duplicatesWithDb.length > 0) {
-              if (fs.existsSync(filePath)) {
-                fs.unlinkSync(filePath);
-              }
+              safeUnlink(filePath);
               return res.status(409).json({
                 message: `Naslovi vec postoje u bazi: ${duplicatesWithDb.join("; ")}`,
               });
@@ -129,7 +152,7 @@ router.post("/upload-csv", authenticate, requireAdmin, upload.single("file"), as
           data: thesesData,
         });
 
-        fs.unlinkSync(filePath);
+        safeUnlink(filePath);
 
         res.json({
           message: "CSV uspjesno importovan",
@@ -137,10 +160,9 @@ router.post("/upload-csv", authenticate, requireAdmin, upload.single("file"), as
         });
       } catch (err: any) {
         console.error("Greška pri importu CSV:", err);
-        fs.unlinkSync(filePath); // Obriši fajl i u slučaju greške
-        res.status(500).json({ 
+        safeUnlink(filePath); // Obriši fajl i u slučaju greške
+        res.status(400).json({
           message: err.message || "Greska pri importu CSV",
-          error: err.toString()
         });
       }
     })
@@ -185,8 +207,11 @@ router.post("/", authenticate, async (req, res) => {
     }
 
     const parsedYear = Number(year);
-    if (Number.isNaN(parsedYear) || parsedYear < 1900 || parsedYear > 2100) {
+    if (!Number.isInteger(parsedYear) || parsedYear < 1900 || parsedYear > 2100) {
       return res.status(400).json({ message: "Godina mora biti izmedju 1900 i 2100" });
+    }
+    if (String(title).length > 500 || String(first_name).length > 100 || String(last_name).length > 100 || String(abstract || "").length > 10000) {
+      return res.status(400).json({ message: "Jedno ili više polja je predugo" });
     }
 
     // Ako je admin i poslao user_id, koristi taj
@@ -194,7 +219,7 @@ router.post("/", authenticate, async (req, res) => {
     // Ako nema user_id, ostavi null
     let finalUserId = null;
     if (req.user?.role === 'admin' && user_id) {
-      finalUserId = user_id;
+      finalUserId = Number.isInteger(Number(user_id)) ? Number(user_id) : null;
     } else if (req.user?.role !== 'admin') {
       finalUserId = req.user?.id || null;
     }
@@ -359,11 +384,17 @@ router.post("/upload-pdf/:id", authenticate, pdfUpload.single("file"), async (re
 
     const existingThesis = await prisma.theses.findUnique({
       where: { id: thesisId },
-      select: { file_url: true },
+      select: { file_url: true, user_id: true },
     });
 
     if (!existingThesis) {
+      safeUnlink(req.file?.path);
       return res.status(404).json({ message: "Rad nije pronadjen" });
+    }
+
+    if (req.user?.role !== "admin" && existingThesis.user_id !== req.user?.id) {
+      safeUnlink(req.file?.path);
+      return res.status(403).json({ message: "Nemate pravo da mijenjate ovaj rad" });
     }
 
     if (!req.file && !existingThesis.file_url) {
@@ -374,6 +405,7 @@ router.post("/upload-pdf/:id", authenticate, pdfUpload.single("file"), async (re
     const normalizedType = (type || "").trim().toLowerCase();
 
     if (!allowedTypes.includes(normalizedType)) {
+      safeUnlink(req.file?.path);
       return res.status(400).json({ message: "Neispravan tip studija" });
     }
 
@@ -397,7 +429,8 @@ router.post("/upload-pdf/:id", authenticate, pdfUpload.single("file"), async (re
     if (typeof year === "string" && year.trim()) {
       const parsedYear = Number(year);
 
-      if (Number.isNaN(parsedYear) || parsedYear < 1900 || parsedYear > 2100) {
+      if (!Number.isInteger(parsedYear) || parsedYear < 1900 || parsedYear > 2100) {
+        safeUnlink(req.file?.path);
         return res.status(400).json({ message: "Godina mora biti izmedju 1900 i 2100" });
       }
 
@@ -408,6 +441,10 @@ router.post("/upload-pdf/:id", authenticate, pdfUpload.single("file"), async (re
       where: { id: thesisId },
       data: updateData,
     });
+
+    if (req.file && existingThesis.file_url && existingThesis.file_url.startsWith("/uploads/")) {
+      safeUnlink(path.join(uploadsRoot, existingThesis.file_url.replace(/^\/uploads\//, "")));
+    }
 
     res.json({
       message: req.file ? "PDF uspjesno otpremljen" : "Podaci rada uspjesno azurirani",
@@ -440,11 +477,17 @@ router.post("/upload-zip/:id", authenticate, zipUpload.single("file"), async (re
 
     const existingThesis = await prisma.theses.findUnique({
       where: { id: thesisId },
-      select: { zip_file: true },
+      select: { zip_file: true, user_id: true },
     });
 
     if (!existingThesis) {
+      safeUnlink(req.file.path);
       return res.status(404).json({ message: "Rad nije pronadjen" });
+    }
+
+    if (req.user?.role !== "admin" && existingThesis.user_id !== req.user?.id) {
+      safeUnlink(req.file.path);
+      return res.status(403).json({ message: "Nemate pravo da mijenjate ovaj rad" });
     }
 
     if (existingThesis.zip_file && existingThesis.zip_file.startsWith("/uploads/")) {
@@ -518,7 +561,7 @@ router.put("/:id", authenticate, async (req, res) => {
     }
 
     const parsedYear = year ? Number(year) : existingThesis.year;
-    if (Number.isNaN(parsedYear) || parsedYear < 1900 || parsedYear > 2100) {
+    if (!Number.isInteger(parsedYear) || parsedYear < 1900 || parsedYear > 2100) {
       return res.status(400).json({ message: "Godina mora biti izmedju 1900 i 2100" });
     }
 
@@ -579,11 +622,9 @@ router.delete("/:id", authenticate, async (req, res) => {
 
     await prisma.theses.delete({ where: { id: thesisId } });
 
-    if (existingThesis.file_url && existingThesis.file_url.startsWith("/uploads/")) {
-      const relativePath = existingThesis.file_url.replace(/^\/uploads\//, "");
-      const filePath = path.join(uploadsRoot, relativePath);
-      if (fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath);
+    for (const url of [existingThesis.file_url, existingThesis.zip_file]) {
+      if (url && url.startsWith("/uploads/")) {
+        safeUnlink(path.join(uploadsRoot, url.replace(/^\/uploads\//, "")));
       }
     }
 
@@ -601,26 +642,16 @@ router.post("/:id/download", async (req, res) => {
       return res.status(400).json({ message: "Neispravan ID rada" });
     }
 
-    const thesis = await prisma.theses.findUnique({
+    // atomsko povećanje brojača (nema race condition-a)
+    const updated = await prisma.theses.update({
       where: { id: thesisId },
+      data: { download_count: { increment: 1 } },
+      select: { download_count: true },
     });
 
-    if (!thesis) {
-      return res.status(404).json({ message: "Rad nije pronadjen" });
-    }
-
-    // Povećaj brojač preuzimanja
-    await prisma.theses.update({
-      where: { id: thesisId },
-      data: {
-        download_count: {
-          increment: 1,
-        },
-      },
-    });
-
-    res.json({ message: "Brojac preuzimanja azuriran", download_count: thesis.download_count + 1 });
-  } catch (err) {
+    res.json({ message: "Brojac preuzimanja azuriran", download_count: updated.download_count });
+  } catch (err: any) {
+    if (err?.code === "P2025") return res.status(404).json({ message: "Rad nije pronadjen" });
     console.error(err);
     res.status(500).json({ message: "Greska pri azuriranju brojaca" });
   }

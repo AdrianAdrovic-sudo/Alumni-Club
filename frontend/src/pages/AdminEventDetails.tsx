@@ -41,7 +41,7 @@ const AdminEventDetails: React.FC = () => {
 
   // Fetch event info
   const loadEvent = async () => {
-    const res = await fetch(`/api/events/${id}`, {
+    const res = await fetch(`${import.meta.env.VITE_API_URL ?? ""}/api/events/${id}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     const data = await res.json();
@@ -50,7 +50,7 @@ const AdminEventDetails: React.FC = () => {
 
   // Fetch attendees
   const loadAttendees = async () => {
-    const res = await fetch(`/api/events/${id}/attendees`, {
+    const res = await fetch(`${import.meta.env.VITE_API_URL ?? ""}/api/events/${id}/attendees`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     const data = await res.json();
@@ -98,7 +98,7 @@ const AdminEventDetails: React.FC = () => {
 
   const downloadICal = async () => {
     try {
-      const res = await fetch(`/api/events/${id}/calendar`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL ?? ""}/api/events/${id}/calendar`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) throw new Error("Server error");

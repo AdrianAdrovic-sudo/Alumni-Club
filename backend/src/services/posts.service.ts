@@ -129,10 +129,12 @@ export const updatePost = async (postId: number, data: {
   short_desc?: string;
   content?: string;
   read_time?: string;
-}) => {
+}, resetApproval = false) => {
   return await prisma.posts.update({
     where: { id: postId },
     data: {
+      // izmjena sadržaja od strane običnog korisnika ponovo ide na odobravanje
+      ...(resetApproval && { is_approved: false }),
       ...(data.title && { title: data.title }),
       ...(data.category && { category: data.category }),
       ...(data.short_desc && { short_desc: data.short_desc }),

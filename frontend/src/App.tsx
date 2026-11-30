@@ -14,6 +14,7 @@ import Messages from "./components/messages/Messages";
 import { AuthProvider } from "./context/AuthContext";
 import { LanguageProvider } from "./context/LanguageContext";
 import PublicRoute from "./components/common/PublicRoute";
+import ProtectedRoute from "./components/common/ProtectedRoute";
 import PublicProfile from "./pages/PublicProfile";
 import AdminRoute from "./components/common/AdminRoute";
 import MyProfile from "./pages/MyProfile";
@@ -62,10 +63,10 @@ export default function App() {
             <Route path="/AboutUs" element={<AboutUs />} />
             <Route path="/Contact" element={<Contact />} />
             <Route path="/Theses" element={<Theses />} />
-            <Route path="/MyProfile" element={<MyProfile />} />
+            <Route path="/MyProfile" element={<ProtectedRoute><MyProfile /></ProtectedRoute>} />
 
             {/* MESSAGES */}
-            <Route path="/messages" element={<Messages />} />
+            <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
 
             {/* PUBLIC PROFILE FOR ALUMNI */}
             <Route path="/alumni/:id" element={<PublicProfile />} />
@@ -117,8 +118,18 @@ export default function App() {
             <Route path="/events" element={<PublicEventList />} />
             <Route path="/events/:id" element={<PublicEventDetails />} />
             <Route path="/enroll" element={<Enroll />} />
-            <Route path="/inbox" element={<Messages />} />
+            <Route path="/inbox" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
             <Route path="/calendar" element={<PublicCalendar />} />
+
+            {/* 404 */}
+            <Route
+              path="*"
+              element={
+                <div className="text-white text-center py-24 text-xl">
+                  Stranica nije pronađena.
+                </div>
+              }
+            />
 
           </Routes>
         </main>

@@ -1,6 +1,8 @@
 import express from "express";
 import cors from "cors";
 import path from "path";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 
 import authRoutes from "./routes/auth.routes";
 import alumniRoutes from "./routes/alumni.routes";
@@ -54,7 +56,19 @@ app.use(
 
 app.options("*", cors());
 
-app.use(express.json());
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+app.use(express.json({ limit: "100kb" }));
+
+const limiter = (max: number, windowMin = 15) =>
+  rateLimit({ windowMs: windowMin * 60 * 1000, max, standardHeaders: true, legacyHeaders: false,
+    message: { message: "Previše pokušaja. Pokušajte kasnije." } });
+
+app.use("/api/auth/login", limiter(20));
+app.use("/api/auth/reset-check", limiter(5));
+app.use("/api/auth/reset-confirm", limiter(10));
+app.use("/api/enroll", limiter(5, 60));
+app.use("/api/contact", limiter(10, 60));
+app.use(/^\/api\/events\/\d+\/rsvp\/guest$/, limiter(10, 60));
 
 app.use("/uploads", express.static(uploadsRoot));
 
@@ -75,5 +89,20 @@ app.use("/api", enrollRoutes);
 app.get("/api/profile", authenticate, getMyProfile);
 app.put("/api/profile", authenticate, updateMyProfile);
 
+// Globalni error handler (JSON umjesto HTML-a; multer/CORS greške)
+app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  if (err?.code === "LIMIT_FILE_SIZE") return res.status(413).json({ message: "Fajl je prevelik" });
+  if (err?.name === "MulterError") return res.status(400).json({ message: err.message });
+  if (typeof err?.message === "string" && err.message.startsWith("CORS blocked")) {
+    return res.status(403).json({ message: err.message });
+  }
+  if (err?.type === "entity.parse.failed") return res.status(400).json({ message: "Neispravan JSON" });
+  if (err?.type === "entity.too.large") return res.status(413).json({ message: "Zahtjev je prevelik" });
+  // poruke fileFilter-a (npr. "Only image files are allowed")
+  if (err?.status && err.status < 500) return res.status(err.status).json({ message: err.message });
+  if (/^(Only|Dozvoljen|Allowed)/i.test(err?.message || "")) return res.status(400).json({ message: err.message });
+  console.error(err);
+  return res.status(500).json({ message: "Server error" });
+});
 
 export default app;

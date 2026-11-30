@@ -70,9 +70,9 @@ export default function Dashboard() {
       return;
     }
 
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      alert("Slika je prevelika. Maksimalna veličina je 5MB.");
+    // Validate file size (max 2MB, kao na backendu)
+    if (file.size > 2 * 1024 * 1024) {
+      alert("Slika je prevelika. Maksimalna veličina je 2MB.");
       return;
     }
 

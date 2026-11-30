@@ -46,15 +46,8 @@ export default function Login() {
 
       login(data.user, data.token);
 
-      setMsg(`Dobrodošao/la, ${data.user.username}!`);
-
-      setTimeout(() => {
-        if (data.user.role === "admin") {
-          navigate("/Dashboard");
-        } else {
-          navigate("/");
-        }
-      }, 1000);
+      // PublicRoute bi inače odmah preusmjerio admina na "/"
+      navigate(data.user.role === "admin" ? "/Dashboard" : "/", { replace: true });
 
     } catch (err: unknown) {
       if (err instanceof Error) {

@@ -1,6 +1,4 @@
 import { RSVPStatus, EventStatus, EventVisibility  } from "@prisma/client";
-import { writeFileSync } from "fs";
-import { join } from "path";
 import { createEvents } from "ics";
 import prisma from "../prisma";
 
@@ -13,16 +11,30 @@ export async function rsvpEvent(userId: number, eventId: number) {
     include: { event_registration: true },
   });
   if (!event) throw new Error("Event not found");
+  if (event.status !== EventStatus.Published) {
+    throw new Error("Događaj nije otvoren za prijave");
+  }
+  if (event.visibility === EventVisibility.Private) {
+    throw new Error("Prijava nije moguća za ovaj događaj");
+  }
+  if (event.end_time < new Date()) {
+    throw new Error("Događaj je završen");
+  }
 
   const user = await prisma.users.findUnique({ where: { id: userId } });
-  if (!user) throw new Error("User not found");
+  if (!user || !user.is_active) throw new Error("User not found");
 
+  const existing = event.event_registration.find((e) => e.user_id === userId);
+
+  // brojimo samo druge učesnike: ponovni RSVP ne smije prebaciti korisnika na Waitlist
   const goingCount = event.event_registration.filter(
-    (e) => e.rsvp === RSVPStatus.Going
+    (e) => e.rsvp === RSVPStatus.Going && e.user_id !== userId
   ).length;
 
   const rsvpStatus =
-    event.capacity && goingCount >= event.capacity
+    existing?.rsvp === RSVPStatus.Going
+      ? RSVPStatus.Going
+      : event.capacity && goingCount >= event.capacity
       ? RSVPStatus.Waitlist
       : RSVPStatus.Going;
 
@@ -130,6 +142,24 @@ export async function rsvpGuestEvent(
     throw new Error("Event not found");
   }
 
+  if (event.status !== EventStatus.Published) {
+    throw new Error("Događaj nije otvoren za prijave");
+  }
+
+  const email = guest.email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+    throw new Error("Neispravan email");
+  }
+  const firstName = guest.firstName.trim().slice(0, 50);
+  const lastName = guest.lastName.trim().slice(0, 50);
+  if (!firstName || !lastName) {
+    throw new Error("Ime i prezime su obavezni");
+  }
+
+  if (event.event_registration.some((r) => (r.guest_email || "").toLowerCase() === email)) {
+    throw new Error("Ovaj email je već prijavljen na događaj");
+  }
+
   // Guest RSVP dozvoljen samo za PUBLIC evente
   if (event.visibility !== "Public") {
     throw new Error("Guest RSVP not allowed for this event");
@@ -154,9 +184,9 @@ export async function rsvpGuestEvent(
       event_id: eventId,
       user_id: null, // gost nema user nalog
       rsvp: "Going",
-      guest_first_name: guest.firstName,
-      guest_last_name: guest.lastName,
-      guest_email: guest.email,
+      guest_first_name: firstName,
+      guest_last_name: lastName,
+      guest_email: email,
     },
   });
 
@@ -214,38 +244,35 @@ export async function generateICalFeed(eventId?: number) {
     },
   });
 
-  if (!events.length) return null;
+  if (!events.length) {
+    // prazan, ali validan kalendar umjesto null
+    return "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Alumni Club//EN\r\nEND:VCALENDAR\r\n";
+  }
+
+  const toUtc = (d: Date): [number, number, number, number, number] => [
+    d.getUTCFullYear(),
+    d.getUTCMonth() + 1,
+    d.getUTCDate(),
+    d.getUTCHours(),
+    d.getUTCMinutes(),
+  ];
+  const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
 
   const icsEvents = events.map((ev) => ({
-    start: [
-      ev.start_time.getFullYear(),
-      ev.start_time.getMonth() + 1,
-      ev.start_time.getDate(),
-      ev.start_time.getHours(),
-      ev.start_time.getMinutes(),
-    ],
-    end: [
-      ev.end_time.getFullYear(),
-      ev.end_time.getMonth() + 1,
-      ev.end_time.getDate(),
-      ev.end_time.getHours(),
-      ev.end_time.getMinutes(),
-    ],
+    start: toUtc(ev.start_time),
+    end: toUtc(ev.end_time),
+    startInputType: "utc",
+    startOutputType: "utc",
+    endInputType: "utc",
+    endOutputType: "utc",
     title: ev.title || "",
     description: ev.description || "",
     location: ev.location || "",
-    url: `http://localhost:3000/events/${ev.id}`,
+    url: `${frontendUrl}/events/${ev.id}`,
   }));
 
   const { error, value } = createEvents(icsEvents as any);
   if (error) throw error;
-
-  if (!eventId) {
-    writeFileSync(
-      join(__dirname, "../../public/events.ics"),
-      value || ""
-    );
-  }
 
   return value;
 }

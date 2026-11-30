@@ -38,7 +38,7 @@ export default function DiplomskiRadovi() {
   const fetchTheses = async () => {
     try {
       setLoading(true);
-      const response = await axios.get("/api/theses");
+      const response = await axios.get(`${import.meta.env.VITE_API_URL ?? ""}/api/theses`);
       setPodaci(response.data);
     } catch (err) {
       console.error("Greška pri učitavanju radova:", err);
@@ -62,7 +62,7 @@ export default function DiplomskiRadovi() {
     if (!confirmed) return;
 
     try {
-      const response = await fetch(`/api/theses/${thesisId}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_URL ?? ""}/api/theses/${thesisId}`, {
         method: "DELETE",
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       });
@@ -448,7 +448,7 @@ export default function DiplomskiRadovi() {
                                     {p.fileUrl && (
                                       <button onClick={async () => {
                                         try {
-                                          await axios.post(`/api/theses/${p.id}/download`);
+                                          await axios.post(`${import.meta.env.VITE_API_URL ?? ""}/api/theses/${p.id}/download`);
                                           const safeTitle = (p.title || "thesis").toString().replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"").slice(0,60) || "thesis";
                                           await downloadFile(getFileUrl(p.fileUrl), `${safeTitle}.pdf`);
                                         } catch (err) {

@@ -5,6 +5,13 @@ import fs from "fs";
 
 const uploadsRoot = path.join(__dirname, "..", "..", "uploads");
 
+// Ekstenzija se određuje iz MIME tipa, nikad iz imena fajla (sprječava upload .html/.svg)
+const IMAGE_EXT: Record<string, string> = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+};
+
 if (!fs.existsSync(uploadsRoot)) {
   fs.mkdirSync(uploadsRoot, { recursive: true });
 }
@@ -18,10 +25,8 @@ const avatarStorage = multer.diskStorage({
     cb(null, dest);
   },
   filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname);
-    const base = path.basename(file.originalname, ext).replace(/\s+/g, "_");
     const userId = req.user?.id ?? "anon";
-    cb(null, `${userId}_${Date.now()}_${base}${ext}`);
+    cb(null, `${userId}_${Date.now()}${IMAGE_EXT[file.mimetype] ?? ".jpg"}`);
   },
 });
 
@@ -31,8 +36,8 @@ export const uploadAvatar = multer({
     fileSize: 2 * 1024 * 1024,
   },
   fileFilter: (req, file, cb) => {
-    if (!file.mimetype.startsWith("image/")) {
-      return cb(new Error("Only image files are allowed"));
+    if (!IMAGE_EXT[file.mimetype]) {
+      return cb(new Error("Only JPG, PNG or WEBP images are allowed"));
     }
     cb(null, true);
   },
@@ -47,10 +52,8 @@ const cvStorage = multer.diskStorage({
     cb(null, dest);
   },
   filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname);
-    const base = path.basename(file.originalname, ext).replace(/\s+/g, "_");
     const userId = req.user?.id ?? "anon";
-    cb(null, `${userId}_${Date.now()}_${base}${ext}`);
+    cb(null, `${userId}_${Date.now()}.pdf`);
   },
 });
 
@@ -76,10 +79,8 @@ const thesisStorage = multer.diskStorage({
     cb(null, dest);
   },
   filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname);
-    const base = path.basename(file.originalname, ext).replace(/\s+/g, "_");
     const userId = req.user?.id ?? "anon";
-    cb(null, `${userId}_${Date.now()}_${base}${ext}`);
+    cb(null, `${userId}_${Date.now()}.pdf`);
   },
 });
 

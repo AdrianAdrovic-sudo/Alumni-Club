@@ -2,7 +2,12 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 import app from './app';
+
 import prisma from './prisma';
+
+if (!process.env.JWT_SECRET) {
+    throw new Error('JWT_SECRET nije postavljen u .env');
+}
 
 const PORT = process.env.PORT || 4000;
 

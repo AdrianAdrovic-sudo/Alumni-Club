@@ -22,4 +22,20 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Istekao/nevažeći token: odjavi korisnika i vrati na login
+api.interceptors.response.use(
+  (res) => res,
+  (error) => {
+    const url: string = error?.config?.url || "";
+    if (error?.response?.status === 401 && !url.includes("/auth/login")) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      if (window.location.pathname !== "/login") {
+        window.location.href = "/login";
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default api;

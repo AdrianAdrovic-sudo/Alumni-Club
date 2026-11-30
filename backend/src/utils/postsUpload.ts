@@ -2,6 +2,12 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 
+const IMAGE_EXT: Record<string, string> = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+};
+
 const uploadDir = path.join(process.cwd(), "uploads", "posts");
 
 // Ensure uploads/posts exists
@@ -14,8 +20,7 @@ const storage = multer.diskStorage({
     cb(null, uploadDir);
   },
   filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname || "").toLowerCase();
-    const safeExt = ext || ".jpg";
+    const safeExt = IMAGE_EXT[file.mimetype] ?? ".jpg";
     const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
     cb(null, `post-${unique}${safeExt}`);
   },
@@ -27,8 +32,8 @@ function fileFilter(
   cb: multer.FileFilterCallback
 ) {
   // Accept common image mime types
-  if (file.mimetype.startsWith("image/")) return cb(null, true);
-  cb(new Error("Only image uploads are allowed."));
+  if (IMAGE_EXT[file.mimetype]) return cb(null, true);
+  cb(new Error("Only JPG, PNG or WEBP uploads are allowed."));
 }
 
 export const postsImageUpload = multer({

@@ -21,6 +21,9 @@ export async function createInquiryAndSendEmail(input: CreateInquiryInput) {
   if (!full_name || !email || !subject || !message) {
     throw new Error("All fields are required.");
   }
+  if (full_name.length > 100 || email.length > 254 || subject.length > 200 || message.length > 5000) {
+    throw new Error("Input is too long.");
+  }
   if (!isValidEmail(email)) {
     throw new Error("Invalid email address.");
   }
@@ -34,9 +37,12 @@ export async function createInquiryAndSendEmail(input: CreateInquiryInput) {
   const to = process.env.CONTACT_INBOX_EMAIL || process.env.ENROLL_TO || process.env.FROM_EMAIL;
   const from = process.env.FROM_EMAIL; // IMPORTANT: do NOT use SMTP_USER ("apikey")
 
-  if (!to) throw new Error("CONTACT_INBOX_EMAIL (or ENROLL_TO / FROM_EMAIL) missing in .env");
-  if (!from) throw new Error("FROM_EMAIL missing in .env");
+  if (!to || !from) {
+    console.error("Contact mail config missing (CONTACT_INBOX_EMAIL / FROM_EMAIL)");
+    return inquiry; // upit je sačuvan, admin ga vidi u dashboardu
+  }
 
+  try {
   await mailTransporter.sendMail({
     from,
     to,
@@ -51,6 +57,10 @@ export async function createInquiryAndSendEmail(input: CreateInquiryInput) {
       `Message:\n${message}\n`,
     replyTo: email, // admin can hit Reply in Gmail
   });
+  } catch (err) {
+    // upit je već sačuvan; ne vraćamo grešku da korisnik ne šalje duplikate
+    console.error("Contact mail error:", err);
+  }
 
   return inquiry;
 }

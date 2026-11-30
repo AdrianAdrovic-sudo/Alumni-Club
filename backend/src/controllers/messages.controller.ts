@@ -53,10 +53,19 @@ export async function sendMessage(req: Request, res: Response) {
   if (unique.length === 0 || !subject || !content) {
     return res.status(400).json({ message: "Missing fields" });
   }
+  if (unique.length > 20) {
+    return res.status(400).json({ message: "Maksimalno 20 primalaca" });
+  }
+  if (subject.length > 200) {
+    return res.status(400).json({ message: "Naslov je predug (max 200 karaktera)" });
+  }
+  if (content.length > 10000) {
+    return res.status(400).json({ message: "Poruka je preduga (max 10000 karaktera)" });
+  }
 
   // Find all receivers
   const receivers = await prisma.users.findMany({
-    where: { username: { in: unique } },
+    where: { username: { in: unique }, is_active: true },
     select: { id: true, username: true },
   });
 
@@ -98,6 +107,9 @@ export async function sendMessage(req: Request, res: Response) {
 export async function markAsRead(req: Request, res: Response) {
   const messageId = Number(req.params.id);
   const userId = req.user!.id;
+  if (!Number.isInteger(messageId) || messageId <= 0) {
+    return res.status(400).json({ message: "Neispravan ID poruke" });
+  }
 
   const message = await markMessageAsRead(messageId, userId);
 

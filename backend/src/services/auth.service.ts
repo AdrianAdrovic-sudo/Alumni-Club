@@ -5,7 +5,8 @@ import { PrismaClient } from '@prisma/client';
 
 type users = Awaited<ReturnType<PrismaClient['users']['findUniqueOrThrow']>>;
 
-const JWT_SECRET = process.env.JWT_SECRET || 'change_this_secret';
+const JWT_SECRET = process.env.JWT_SECRET as string;
+if (!JWT_SECRET) throw new Error('JWT_SECRET nije postavljen');
 const TOKEN_EXPIRES_IN = '7d';
 
 export async function registerUser(payload: { 
@@ -99,13 +100,14 @@ export const deleteUser = async (id: number): Promise<void> => {
  * and returns a safe user object plus JWT token.
  */
 export const loginUser = async (username: string, password: string) => {
-  const user = await findUserByUsername(username);
-  if (!user) {
-    throw new Error('auth.userNotFound');
+  if (typeof username !== 'string' || typeof password !== 'string' || !username.trim() || !password) {
+    throw new Error('auth.invalidCredentials');
   }
 
-  const ok = await validatePassword(password, user.password_hash);
-  if (!ok) {
+  const user = await findUserByUsername(username.trim());
+  // isti odgovor za nepostojeći, deaktiviran nalog i pogrešnu šifru (nema enumeracije)
+  const ok = user && user.is_active ? await validatePassword(password, user.password_hash) : false;
+  if (!user || !ok) {
     throw new Error('auth.invalidCredentials');
   }
 

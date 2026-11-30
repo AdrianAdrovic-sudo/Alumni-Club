@@ -41,7 +41,7 @@ const EventForm: React.FC<EventFormProps> = ({ eventId }) => {
     const fetchEvent = async () => {
       if (id || eventId) {
         try {
-          const res = await fetch(`/api/events/${id || eventId}`, {
+          const res = await fetch(`${import.meta.env.VITE_API_URL ?? ""}/api/events/${id || eventId}`, {
             headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
           });
           const data = await res.json();

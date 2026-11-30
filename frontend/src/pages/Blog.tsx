@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useLanguage } from "../context/LanguageContext";
 import { Editor } from "@tinymce/tinymce-react";
 import { X, Plus } from "lucide-react";
+import DOMPurify from "dompurify";
 
 type ImageProps = {
   src: string;
@@ -566,7 +567,7 @@ export const Blog = (props: BlogProps) => {
                     <div
                       className="text-gray-700 leading-relaxed"
                       dangerouslySetInnerHTML={{
-                        __html: selectedPost.content || selectedPost.description,
+                        __html: DOMPurify.sanitize(selectedPost.content || selectedPost.description || ""),
                       }}
                     />
                   </div>

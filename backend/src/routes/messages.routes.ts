@@ -1,5 +1,6 @@
 // backend/src/routes/messages.routes.ts
 import { Router } from "express";
+import { ah } from "../utils/asyncHandler";
 import { authenticate } from "../middlewares/auth.middleware";
 import {
   getInbox,
@@ -11,13 +12,13 @@ import {
 
 const router = Router();
 
-router.get("/inbox", authenticate, getInbox);
-router.get("/sent", authenticate, getSent);
+router.get("/inbox", authenticate, ah(getInbox));
+router.get("/sent", authenticate, ah(getSent));
 
 // user search for compose suggestions
-router.get("/users/search", authenticate, searchUsers);
+router.get("/users/search", authenticate, ah(searchUsers));
 
-router.post("/", authenticate, sendMessage);
-router.patch("/:id/read", authenticate, markAsRead);
+router.post("/", authenticate, ah(sendMessage));
+router.patch("/:id/read", authenticate, ah(markAsRead));
 
 export default router;

@@ -70,3 +70,10 @@ export const requireAdmin = (req: Request, res: Response, next: NextFunction) =>
   }
   next();
 };
+
+
+/** Opcionalna autentikacija: bez tokena prolazi kao gost, sa tokenom se validira. */
+export const authenticateOptional = (req: Request, res: Response, next: NextFunction) => {
+  if (!req.headers["authorization"]) return next();
+  return authenticate(req, res, next);
+};

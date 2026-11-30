@@ -9,6 +9,7 @@ import {
   getPostById,
   updatePost,
 } from "../services/posts.service";
+import { ah, toId } from "../utils/asyncHandler";
 import { postsImageUpload } from "../utils/postsUpload";
 
 const router = Router();
@@ -54,13 +55,22 @@ router.post(
           .json({ message: "title, category, shortDesc i content su obavezni" });
       }
 
+      if (
+        String(title).length > 200 ||
+        String(category).length > 100 ||
+        String(shortDesc).length > 500 ||
+        String(content).length > 100000
+      ) {
+        return res.status(400).json({ message: "Jedno ili više polja je predugo" });
+      }
+
       // If uploaded file exists, store local path in DB; otherwise accept old imageUrl.
       let imageUrl: string | undefined = undefined;
 
       if (req.file) {
         // This path is what frontend can request IF you already serve /uploads statically
         imageUrl = `/uploads/posts/${req.file.filename}`;
-      } else if (req.body.imageUrl) {
+      } else if (typeof req.body.imageUrl === "string" && /^(https?:\/\/|\/uploads\/)/i.test(req.body.imageUrl)) {
         imageUrl = req.body.imageUrl;
       }
 
@@ -86,24 +96,6 @@ router.post(
 );
 
 /**
- * GET /api/posts/:id
- * Javna ruta – vraća jedan post po ID-u
- */
-router.get("/posts/:id", async (req, res) => {
-  try {
-    const id = Number(req.params.id);
-    const post = await getPostById(id);
-    if (!post) {
-      return res.status(404).json({ message: "Post not found" });
-    }
-    return res.json(post);
-  } catch (err) {
-    console.error("Error fetching post:", err);
-    return res.status(500).json({ message: "Server error" });
-  }
-});
-
-/**
  * GET /api/posts/pending
  * Admin – lista postova na čekanju
  */
@@ -118,6 +110,26 @@ router.get("/posts/pending", authenticate, requireAdmin, async (_req, res) => {
 });
 
 /**
+ * GET /api/posts/:id
+ * Javna ruta – vraća jedan post po ID-u
+ */
+router.get("/posts/:id", async (req, res) => {
+  try {
+    const id = toId(req.params.id);
+    if (!id) return res.status(400).json({ message: "Neispravan ID" });
+    const post = await getPostById(id);
+    // neodobreni/obrisani postovi nisu javni (vidi ih samo autor ili admin preko drugih ruta)
+    if (!post || post.is_deleted || !post.is_approved) {
+      return res.status(404).json({ message: "Post not found" });
+    }
+    return res.json(post);
+  } catch (err) {
+    console.error("Error fetching post:", err);
+    return res.status(500).json({ message: "Server error" });
+  }
+});
+
+/**
  * PATCH /api/posts/:id/approve
  * Admin – odobrava post
  */
@@ -127,7 +139,8 @@ router.patch(
   requireAdmin,
   async (req, res) => {
     try {
-      const id = Number(req.params.id);
+      const id = toId(req.params.id);
+      if (!id) return res.status(400).json({ message: "Neispravan ID" });
       const post = await approvePost(id);
       return res.json(post);
     } catch (err) {
@@ -139,7 +152,8 @@ router.patch(
 
 router.put("/posts/:id", authenticate, async (req, res) => {
   try {
-    const id = Number(req.params.id);
+    const id = toId(req.params.id);
+    if (!id) return res.status(400).json({ message: "Neispravan ID" });
     const user = req.user!;
     const { title, category, short_desc, content, read_time } = req.body;
 
@@ -158,7 +172,7 @@ router.put("/posts/:id", authenticate, async (req, res) => {
       short_desc,
       content,
       read_time,
-    });
+    }, user.role !== "admin");
 
     return res.json(updatedPost);
   } catch (err) {
@@ -169,7 +183,8 @@ router.put("/posts/:id", authenticate, async (req, res) => {
 
 router.delete("/posts/:id", authenticate, async (req, res) => {
   try {
-    const id = Number(req.params.id);
+    const id = toId(req.params.id);
+    if (!id) return res.status(400).json({ message: "Neispravan ID" });
     const user = req.user!;
 
     if (user.role === "admin") {

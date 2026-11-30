@@ -34,8 +34,9 @@ const UploadCSVModal: React.FC<UploadCSVModalProps> = ({
     try {
       setLoading(true);
 
-      const response = await fetch("/api/theses/upload-csv", {
+      const response = await fetch(`${import.meta.env.VITE_API_URL ?? ""}/api/theses/upload-csv`, {
         method: "POST",
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
         body: formData,
       });
 

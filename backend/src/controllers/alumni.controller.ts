@@ -3,9 +3,11 @@ import prisma from "../prisma";
 
 export const getAlumniDirectory = async (req: Request, res: Response) => {
   try {
-    const users = await prisma.users.findMany({
+    const loggedIn = !!req.user;
+    const rows = await prisma.users.findMany({
       where: {
-        role: "user" // Samo obični korisnici, ne admin
+        role: "user", // Samo obični korisnici, ne admin
+        is_active: true,
       },
       select: {
         id: true,
@@ -20,6 +22,12 @@ export const getAlumniDirectory = async (req: Request, res: Response) => {
       orderBy: { first_name: "asc" },
     });
 
+    // email vide samo prijavljeni korisnici, i to samo za javne profile
+    const users = rows.map(({ email, ...u }) => ({
+      ...u,
+      ...(loggedIn && u.is_public ? { email } : {}),
+    }));
+
     return res.json({ users });
   } catch (error) {
     console.error("Directory load error:", error);
@@ -29,6 +37,9 @@ export const getAlumniDirectory = async (req: Request, res: Response) => {
 
 export const getAlumniProfile = async (req: Request, res: Response) => {
   const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ message: "Invalid id" });
+  }
 
   try {
     const user = await prisma.users.findUnique({
@@ -48,11 +59,13 @@ export const getAlumniProfile = async (req: Request, res: Response) => {
         study_direction: true,
         study_level: true,
         cv_url: true,
-        created_at: true
+        created_at: true,
+        is_active: true,
+        role: true,
       },
     });
 
-    if (!user) {
+    if (!user || !user.is_active || user.role === "admin") {
       return res.status(404).json({ message: "User not found" });
     }
 
@@ -63,7 +76,6 @@ export const getAlumniProfile = async (req: Request, res: Response) => {
           id: user.id,
           first_name: user.first_name,
           last_name: user.last_name,
-          email: user.email,
           position: user.position,
           occupation: user.occupation,
           profile_picture: user.profile_picture,
@@ -72,7 +84,8 @@ export const getAlumniProfile = async (req: Request, res: Response) => {
       });
     }
 
-    return res.json({ user });
+    const { is_active, role, email, ...publicUser } = user;
+    return res.json({ user: { ...publicUser, ...(req.user ? { email } : {}) } });
   } catch (error) {
     console.error("Profile load error:", error);
     return res.status(500).json({ message: "Server error loading profile" });

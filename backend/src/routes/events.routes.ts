@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { RSVPStatus } from "@prisma/client";
 import { z } from "zod";
-import { authenticate, requireAdmin } from "../middlewares/auth.middleware";
+import { authenticate, authenticateOptional, requireAdmin } from "../middlewares/auth.middleware";
 import { EventVisibility, EventStatus } from "../types/enums";
 import {
   rsvpEvent,
@@ -17,19 +17,41 @@ import prisma from "../prisma";
 const router = Router();
 
 // --- Zod schema za validaciju ---
-const eventSchema = z.object({
-  title: z.string(),
-  slug: z.string(),
-  description: z.string(),
-  start_time: z.string(),
-  end_time: z.string(),
-  timezone: z.string(),
-  location: z.string(),
-  venue_id: z.number().nullable(),
-  capacity: z.number().nullable(),
+const dateStr = z.string().refine((v) => !Number.isNaN(new Date(v).getTime()), "Neispravan datum");
+
+const baseEventSchema = z.object({
+  title: z.string().trim().min(1, "Naslov je obavezan").max(200),
+  slug: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug: mala slova, brojevi i crtice"),
+  description: z.string().max(10000),
+  start_time: dateStr,
+  end_time: dateStr,
+  timezone: z.string().min(1).max(64),
+  location: z.string().max(300),
+  venue_id: z.number().int().nullable().optional(),
+  capacity: z.number().int().positive("Kapacitet mora biti pozitivan").nullable().optional(),
   visibility: z.nativeEnum(EventVisibility),
   status: z.nativeEnum(EventStatus),
 });
+
+const endAfterStart = (d: { start_time?: string; end_time?: string }) =>
+  !d.start_time || !d.end_time || new Date(d.end_time) > new Date(d.start_time);
+
+const eventSchema = baseEventSchema.refine(endAfterStart, {
+  message: "Kraj mora biti poslije početka",
+  path: ["end_time"],
+});
+const eventPatchSchema = baseEventSchema.partial().refine(endAfterStart, {
+  message: "Kraj mora biti poslije početka",
+  path: ["end_time"],
+});
+
+const isUniqueError = (e: any) => e?.code === "P2002";
+const isNotFound = (e: any) => e?.code === "P2025";
 
 // --- POST /api/events (admin only) ---
 router.post("/", authenticate, requireAdmin, async (req, res) => {
@@ -42,8 +64,9 @@ router.post("/", authenticate, requireAdmin, async (req, res) => {
     if (eventData.end_time) eventData.end_time = new Date(eventData.end_time);
 
     const event = await prisma.events.create({ data: eventData });
-    res.json(event);
+    res.status(201).json(event);
   } catch (err) {
+    if (isUniqueError(err)) return res.status(409).json({ error: "Događaj sa ovim slug-om već postoji" });
     console.error(err);
     res.status(500).json({ error: "Database error" });
   }
@@ -51,18 +74,22 @@ router.post("/", authenticate, requireAdmin, async (req, res) => {
 
 // --- GET /api/events ---
 router.get("/", async (req, res) => {
-  const { status, startDate, endDate, search } = req.query;
+  const { startDate, endDate, search } = req.query;
 
   try {
+    // javna lista: samo objavljeni događaji i bez Private; admin koristi /api/admin/events
     const events = await prisma.events.findMany({
+      orderBy: { start_time: "asc" },
       where: {
-        status: status ? (status as any) : EventStatus.Published,
-        start_time: startDate ? { gte: new Date(startDate as string) } : undefined,
-        end_time: endDate ? { lte: new Date(endDate as string) } : undefined,
+        status: EventStatus.Published,
+        visibility: { not: EventVisibility.Private },
+        deleted: false,
+        start_time: startDate && !Number.isNaN(Date.parse(startDate as string)) ? { gte: new Date(startDate as string) } : undefined,
+        end_time: endDate && !Number.isNaN(Date.parse(endDate as string)) ? { lte: new Date(endDate as string) } : undefined,
         OR: search
           ? [
-              { title: { contains: search as string, mode: "insensitive" } },
-              { description: { contains: search as string, mode: "insensitive" } },
+              { title: { contains: String(search).slice(0, 100), mode: "insensitive" } },
+              { description: { contains: String(search).slice(0, 100), mode: "insensitive" } },
             ]
           : undefined,
       },
@@ -87,10 +114,16 @@ router.get("/calendar", async (req, res) => {
 });
 
 // --- GET /api/events/:id sa statistikama ---
-router.get("/:id", async (req, res) => {
+router.get("/:id", authenticateOptional, async (req, res) => {
   const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: "Invalid id" });
   try {
     const event = await getEventWithStats(id);
+    // Draft/Archived/Private se ne prikazuju javno (admin ih vidi preko admin ruta)
+    const isAdmin = req.user?.role === "admin";
+    if (!isAdmin && (event.status !== EventStatus.Published || event.visibility === EventVisibility.Private)) {
+      return res.status(404).json({ error: "Event not found" });
+    }
     res.json(event);
   } catch (err: any) {
     console.error(err);
@@ -105,7 +138,7 @@ router.get("/:id", async (req, res) => {
 // --- PATCH /api/events/:id (admin only) ---
 router.patch("/:id", authenticate, requireAdmin, async (req, res) => {
   const id = Number(req.params.id);
-  const parsed = eventSchema.partial().safeParse(req.body);
+  const parsed = eventPatchSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
 
   try {
@@ -120,7 +153,9 @@ router.patch("/:id", authenticate, requireAdmin, async (req, res) => {
     res.json(updated);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: "Database error or event not found" });
+    if (isUniqueError(err)) return res.status(409).json({ error: "Događaj sa ovim slug-om već postoji" });
+    if (isNotFound(err)) return res.status(404).json({ error: "Event not found" });
+    res.status(500).json({ error: "Database error" });
   }
 });
 

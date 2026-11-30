@@ -2,6 +2,7 @@
 import { Request, Response } from "express";
 import prisma from "../prisma";
 import bcrypt from "bcryptjs";
+import crypto from "crypto";
 import { mailTransporter } from "../config/mail";
 import { storeResetCode, verifyResetCode } from "../utils/resetCodeStore";
 
@@ -16,7 +17,7 @@ export async function resetCheck(req: Request, res: Response) {
     email?: string;
   };
 
-  if (!username || !email) {
+  if (typeof username !== "string" || typeof email !== "string" || !username.trim() || !email.trim()) {
     return res
       .status(400)
       .json({ message: "Korisničko ime i email su obavezni." });
@@ -28,14 +29,18 @@ export async function resetCheck(req: Request, res: Response) {
       select: { id: true, username: true, email: true },
     });
 
+    const genericOk = {
+      message:
+        "Ako nalog sa datim podacima postoji, kod za reset šifre je poslat na email adresu.",
+    };
+
+    // isti odgovor bez obzira da li korisnik postoji (nema enumeracije)
     if (!user) {
-      return res
-        .status(404)
-        .json({ message: "Nije pronađen korisnik sa datim podacima." });
+      return res.json(genericOk);
     }
 
-    // 6-cifreni kod
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    // 6-cifreni kod (kriptografski siguran)
+    const code = crypto.randomInt(100000, 1000000).toString();
 
     // snimi kod u memoriju
     storeResetCode(user.username, user.email, code);
@@ -63,10 +68,7 @@ Srdačan pozdrav,
 FIT Alumni Club`,
     });
 
-    return res.json({
-      message:
-        "Kod za reset šifre je poslat na vašu email adresu. Provjerite inbox.",
-    });
+    return res.json(genericOk);
   } catch (error) {
     console.error("reset-check error:", error);
     return res.status(500).json({
@@ -94,10 +96,10 @@ export async function resetConfirm(req: Request, res: Response) {
     });
   }
 
-  if (newPassword.length < 6) {
+  if (typeof newPassword !== "string" || newPassword.length < 6 || newPassword.length > 72) {
     return res
       .status(400)
-      .json({ message: "Šifra mora imati najmanje 6 karaktera." });
+      .json({ message: "Šifra mora imati između 6 i 72 karaktera." });
   }
 
   try {
@@ -115,9 +117,7 @@ export async function resetConfirm(req: Request, res: Response) {
     });
 
     if (!user) {
-      return res
-        .status(404)
-        .json({ message: "Nije pronađen korisnik sa datim podacima." });
+      return res.status(400).json({ message: "Kod nije ispravan ili je istekao." });
     }
 
     // 3) promijeni šifru

@@ -82,7 +82,6 @@ export async function updateMyProfile(req: Request, res: Response) {
 
   try {
     const body: any = req.body;
-    console.log("updateMyProfile received data:", body); // Debug log
     const data: any = {};
 
     // Username validacija
@@ -90,6 +89,9 @@ export async function updateMyProfile(req: Request, res: Response) {
     if (username !== undefined) {
       if (typeof username !== "string" || !username.trim()) {
         return res.status(400).json({ message: "Username is required" });
+      }
+      if (!/^[A-Za-z0-9._-]{3,50}$/.test(username.trim())) {
+        return res.status(400).json({ message: "Username: 3-50 karaktera (slova, brojevi, . _ -)" });
       }
       
       // Provjeri da li username već postoji (osim za trenutnog korisnika)
@@ -115,7 +117,7 @@ export async function updateMyProfile(req: Request, res: Response) {
       }
       
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(email.trim())) {
+      if (email.trim().length > 254 || !emailRegex.test(email.trim())) {
         return res.status(400).json({ message: "Invalid email format" });
       }
 
@@ -134,77 +136,72 @@ export async function updateMyProfile(req: Request, res: Response) {
       data.email = email.trim();
     }
 
-    // Ime: "ime" ili "first_name"
-    const firstName = body.ime ?? body.first_name;
-    if (typeof firstName === "string" && firstName.trim()) {
-      data.first_name = firstName.trim();
+    // helperi: undefined = ne diraj, prazan string = obriši (null), inače trim + max dužina
+    const text = (v: unknown, max: number) =>
+      typeof v === "string" ? v.trim().slice(0, max) : undefined;
+    const optional = (v: unknown, max: number) => {
+      const t = text(v, max);
+      return t === undefined ? undefined : t === "" ? null : t;
+    };
+
+    // Ime / prezime su obavezna: prazna vrijednost se odbija
+    const firstName = text(body.ime ?? body.first_name, 50);
+    if (firstName !== undefined) {
+      if (!firstName) return res.status(400).json({ message: "Ime je obavezno" });
+      data.first_name = firstName;
+    }
+    const lastName = text(body.prezime ?? body.last_name, 50);
+    if (lastName !== undefined) {
+      if (!lastName) return res.status(400).json({ message: "Prezime je obavezno" });
+      data.last_name = lastName;
     }
 
-    // Prezime: "prezime" ili "last_name"
-    const lastName = body.prezime ?? body.last_name;
-    if (typeof lastName === "string" && lastName.trim()) {
-      data.last_name = lastName.trim();
-    }
-
-    // Godina završetka: "godinaZavrsetka" ili "enrollment_year"
+    // Godina završetka
     const yearRaw = body.godinaZavrsetka ?? body.enrollment_year;
     if (yearRaw !== undefined && yearRaw !== null && yearRaw !== "") {
-      const yearNumber = Number(yearRaw);
-      if (!Number.isNaN(yearNumber)) {
-        data.enrollment_year = yearNumber;
+      const y = Number(yearRaw);
+      if (!Number.isInteger(y) || y < 1990 || y > new Date().getFullYear() + 8) {
+        return res.status(400).json({ message: "Neispravna godina" });
       }
+      data.enrollment_year = y;
     }
 
-    // Pozicija
-    if (typeof body.pozicija === "string" && body.pozicija.trim()) {
-      data.position = body.pozicija.trim();
-    }
+    // Opciona polja: prazan string briše vrijednost
+    const position = optional(body.pozicija, 100);
+    if (position !== undefined) data.position = position;
+    const studyLevel = optional(body.nivoStudija, 100);
+    if (studyLevel !== undefined) data.study_level = studyLevel;
+    const studyDirection = optional(body.smjer, 150);
+    if (studyDirection !== undefined) data.study_direction = studyDirection;
+    const occupation = optional(body.firma ?? body.occupation, 150);
+    if (occupation !== undefined) data.occupation = occupation;
+    const workLocation = optional(body.mjestoRada, 150);
+    if (workLocation !== undefined) data.work_location = workLocation;
 
-    // Nivo studija
-    if (typeof body.nivoStudija === "string" && body.nivoStudija.trim()) {
-      data.study_level = body.nivoStudija.trim();
-    }
-
-    // Smjer
-    if (typeof body.smjer === "string" && body.smjer.trim()) {
-      data.study_direction = body.smjer.trim();
-    }
-
-    // Firma / zanimanje: "firma" ili "occupation"
-    const occupationRaw = body.firma ?? body.occupation;
-    if (typeof occupationRaw === "string" && occupationRaw.trim()) {
-      data.occupation = occupationRaw.trim();
-    }
-
-    // Mjesto rada: "mjestoRada"
-    if (typeof body.mjestoRada === "string" && body.mjestoRada.trim()) {
-      data.work_location = body.mjestoRada.trim();
-    }
-
-    // Javni/privatan profil: "javniProfil" (boolean)
+    // Javni/privatan profil
     const isPublic = body.javniProfil ?? body.is_public;
     if (typeof isPublic === "boolean") {
       data.is_public = isPublic;
     }
 
-    // URL slike profila (ako se šalje kao string, npr. neki URL sa fronta)
-    const profilePicture =
-      body.profile_picture ?? body.slika ?? body.slikaProfila;
-    if (typeof profilePicture === "string" && profilePicture.trim()) {
-      data.profile_picture = profilePicture.trim();
-    }
+    // URL-ovi: samo interne /uploads putanje ili http(s) (blokira javascript: i sl.)
+    const safeUrl = (v: unknown) => {
+      const t = optional(v, 500);
+      if (t === undefined || t === null) return t;
+      if (t.startsWith("/uploads/") || /^https?:\/\//i.test(t)) return t;
+      return "__invalid__";
+    };
+    const profilePicture = safeUrl(body.profile_picture ?? body.slika ?? body.slikaProfila);
+    if (profilePicture === "__invalid__") return res.status(400).json({ message: "Neispravan URL slike" });
+    if (profilePicture !== undefined) data.profile_picture = profilePicture;
 
-    // CV URL (ako front šalje link umjesto fajla)
-    const cvUrl = body.cvUrl ?? body.cv_url ?? body.cv;
-    if (typeof cvUrl === "string" && cvUrl.trim()) {
-      data.cv_url = cvUrl.trim();
-    }
+    const cvUrl = safeUrl(body.cvUrl ?? body.cv_url ?? body.cv);
+    if (cvUrl === "__invalid__") return res.status(400).json({ message: "Neispravan URL CV-a" });
+    if (cvUrl !== undefined) data.cv_url = cvUrl;
 
     if (Object.keys(data).length === 0) {
       return res.status(400).json({ message: "No valid fields to update" });
     }
-
-    console.log("Data to update:", data); // Debug log
 
     const updated = await prisma.users.update({
       where: { id: req.user.id },
@@ -311,8 +308,8 @@ export async function changePassword(req: Request, res: Response) {
     return res.status(400).json({ message: "Trenutna i nova šifra su obavezne." });
   }
 
-  if (newPassword.length < 6) {
-    return res.status(400).json({ message: "Nova šifra mora imati najmanje 6 karaktera." });
+  if (typeof newPassword !== "string" || newPassword.length < 6 || newPassword.length > 72) {
+    return res.status(400).json({ message: "Nova šifra mora imati između 6 i 72 karaktera." });
   }
 
   try {

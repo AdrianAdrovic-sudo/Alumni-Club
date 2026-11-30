@@ -77,16 +77,22 @@ export async function createPrivateMessagesBulk(
   subject: string,
   content: string
 ): Promise<PrivateMessageRow[]> {
-  const created: PrivateMessageRow[] = [];
+  const include = {
+    users_private_messages_sender_idTousers: { select: { first_name: true, last_name: true } },
+    users_private_messages_receiver_idTousers: { select: { first_name: true, last_name: true } },
+  };
 
-  // Simple sequential loop is fine for school project.
-  // If you want faster, we can Promise.all, but this is safer for DB load.
-  for (const receiverId of receiverIds) {
-    const row = await createPrivateMessage(senderId, receiverId, subject, content);
-    created.push(row);
-  }
+  // sve ili ništa: nema djelimične isporuke
+  const rows = await prisma.$transaction(
+    receiverIds.map((receiverId) =>
+      prisma.private_messages.create({
+        data: { subject, content, sender_id: senderId, receiver_id: receiverId },
+        include,
+      })
+    )
+  );
 
-  return created;
+  return rows.map((r) => mapMessage(r as PrivateMessageWithUsers));
 }
 
 // Inbox: messages received by the current user

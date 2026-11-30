@@ -20,19 +20,32 @@ const EventList: React.FC = () => {
   const perPage = 5;
 
   useEffect(() => {
-    fetch(`/api/events?search=${search}`, {
+    // admin ruta vraća i Draft/Archived događaje (javna ruta samo Published)
+    const controller = new AbortController();
+    fetch(`${import.meta.env.VITE_API_URL}/api/admin/events?limit=100`, {
       headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+      signal: controller.signal,
     })
-      .then(res => res.json())
-      .then(data => setEvents(data))
-      .catch(err => console.error(err));
+      .then(async (res) => {
+        if (!res.ok) throw new Error("Greška pri učitavanju događaja");
+        return res.json();
+      })
+      .then((data) => {
+        const all: Event[] = Array.isArray(data?.events) ? data.events : [];
+        const q = search.trim().toLowerCase();
+        setEvents(q ? all.filter((e) => e.title?.toLowerCase().includes(q)) : all);
+      })
+      .catch((err) => {
+        if (err.name !== "AbortError") console.error(err);
+      });
+    return () => controller.abort();
   }, [search]);
 
   const handleDelete = async (eventId: number) => {
     if (!window.confirm("Da li ste sigurni da želite da obrišete ovaj događaj?")) return;
 
     try {
-      const res = await fetch(`/api/events/${eventId}`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL ?? ""}/api/events/${eventId}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       });
