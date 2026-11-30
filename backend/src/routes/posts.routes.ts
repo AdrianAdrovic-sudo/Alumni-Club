@@ -72,6 +72,7 @@ router.post(
         readTime,
         shortDesc,
         content,
+        isAdmin: req.user!.role === "admin",
       });
 
       return res.status(201).json(post);

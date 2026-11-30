@@ -9,6 +9,7 @@ export const createPost = async (data: {
   readTime?: string;
   shortDesc: string;
   content: string;
+  isAdmin?: boolean;
 }) => {
   return await prisma.posts.create({
     data: {
@@ -19,7 +20,7 @@ export const createPost = async (data: {
       read_time: data.readTime ?? null,
       short_desc: data.shortDesc,
       content: data.content,
-      is_approved: false, // ide na čekanje
+      is_approved: data.isAdmin === true, // admin → odmah objavljeno
     },
   });
 };

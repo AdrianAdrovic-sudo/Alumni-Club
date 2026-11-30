@@ -242,8 +242,8 @@ const Home: React.FC = () => {
               </div>
             </div>
 
-            {/* Countdown Timer */}
-            <div className="bg-gradient-to-br from-gray-50 to-white rounded-3xl shadow-2xl p-8 md:p-12 border border-gray-100">
+            {/* Countdown Timer — privremeno sakriveno dok se ne potvrdi datum */}
+            {false && <div className="bg-gradient-to-br from-gray-50 to-white rounded-3xl shadow-2xl p-8 md:p-12 border border-gray-100">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
                 {[
                   { value: timeLeft.days, label: t('home.alumniDay.days') },
@@ -263,9 +263,11 @@ const Home: React.FC = () => {
                   </div>
                 ))}
               </div>
+            </div>}
 
-              {/* Event Details */}
-              <div className="mt-12 grid md:grid-cols-3 gap-8">
+            {/* Event Details */}
+            <div className="bg-gradient-to-br from-gray-50 to-white rounded-3xl shadow-2xl p-8 md:p-12 border border-gray-100">
+              <div className="mt-0 grid md:grid-cols-3 gap-8">
                 <div className="text-center p-6 bg-white rounded-2xl shadow-md hover:shadow-lg transition-shadow">
                   <div className="w-12 h-12 bg-gradient-to-r from-[#294a70] to-[#324D6B] rounded-full flex items-center justify-center mx-auto mb-4">
                     <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">

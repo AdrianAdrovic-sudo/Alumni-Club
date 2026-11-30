@@ -425,7 +425,11 @@ export default function MyProfile() {
     {
       icon: <EyeOff className="w-5 h-5" />,
       label: "Promjena šifre",
-      action: () => { setIsPasswordModalOpen(true); setPasswordMsg(null); setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" }); },
+      action: () => {
+        setIsPasswordModalOpen(true);
+        setPasswordMsg(null);
+        setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      },
       color: "text-[#294a70] hover:text-[#1f3854]",
       bg: "hover:bg-blue-50",
     },
@@ -840,6 +844,93 @@ export default function MyProfile() {
                     Otkaži
                   </button>
                 </div>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Password Change Modal */}
+      {isPasswordModalOpen && (
+        <>
+          <div
+            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
+            onClick={() => setIsPasswordModalOpen(false)}
+          />
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden">
+              <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-gradient-to-r from-[#294a70] to-[#324D6B]">
+                <h3 className="text-xl font-bold text-white">Promjena šifre</h3>
+                <button
+                  onClick={() => setIsPasswordModalOpen(false)}
+                  className="p-2 hover:bg-white/20 rounded-full transition-colors"
+                >
+                  <X className="w-5 h-5 text-white" />
+                </button>
+              </div>
+
+              <div className="p-6 space-y-4">
+                {passwordMsg && (
+                  <div className={`px-4 py-3 rounded-lg text-sm font-medium ${
+                    passwordMsg.type === "success"
+                      ? "bg-green-50 text-green-700 border border-green-200"
+                      : "bg-red-50 text-red-700 border border-red-200"
+                  }`}>
+                    {passwordMsg.text}
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Trenutna šifra
+                  </label>
+                  <input
+                    type="password"
+                    value={passwordForm.currentPassword}
+                    onChange={e => setPasswordForm(p => ({ ...p, currentPassword: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#294a70] focus:border-[#294a70] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Nova šifra
+                  </label>
+                  <input
+                    type="password"
+                    value={passwordForm.newPassword}
+                    onChange={e => setPasswordForm(p => ({ ...p, newPassword: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#294a70] focus:border-[#294a70] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Ponovite novu šifru
+                  </label>
+                  <input
+                    type="password"
+                    value={passwordForm.confirmPassword}
+                    onChange={e => setPasswordForm(p => ({ ...p, confirmPassword: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#294a70] focus:border-[#294a70] outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="p-6 pt-0 flex gap-3">
+                <button
+                  onClick={handleChangePassword}
+                  disabled={passwordLoading}
+                  className="flex-1 py-3 bg-gradient-to-br from-[#294a70] to-[#324D6B] hover:from-[#ffab1f] hover:to-[#ff9500] text-white font-semibold rounded-lg transition-all disabled:opacity-60"
+                >
+                  {passwordLoading ? "Snimam..." : "Sačuvaj šifru"}
+                </button>
+                <button
+                  onClick={() => setIsPasswordModalOpen(false)}
+                  className="flex-1 py-3 bg-white border border-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-50 transition-all"
+                >
+                  Otkaži
+                </button>
               </div>
             </div>
           </div>
