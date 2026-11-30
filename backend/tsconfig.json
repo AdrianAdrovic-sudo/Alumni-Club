@@ -7,13 +7,9 @@
     "types": ["node", "jest"],
     "outDir": "./dist",
     "rootDir": "./src",
-    "baseUrl": "./src",
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
-    "skipLibCheck": true,
-    "paths": {
-      "@/*": ["*"]
-    }
+    "skipLibCheck": true
   },
   "include": ["src/**/*.ts","prisma/**/*"],
   "exclude": ["node_modules", "dist"]

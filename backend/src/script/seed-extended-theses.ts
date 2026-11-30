@@ -2,10 +2,8 @@ import prisma from "../prisma";
 
 async function seedExtendedTheses() {
   console.log("🌱 Dodavanje radova sa proširenim podacima...");
-
   try {
     const users = await prisma.users.findMany({ take: 5 });
-    
     if (users.length === 0) {
       console.log("❌ Nema korisnika u bazi.");
       return;
@@ -27,6 +25,7 @@ async function seedExtendedTheses() {
     ];
 
     const grades = ["A", "A", "A", "B", "B", "B", "B", "C", "C", "D"];
+
     const topics = [
       "Machine Learning",
       "Cybersecurity",
@@ -67,7 +66,6 @@ async function seedExtendedTheses() {
     ];
 
     const thesesData = [];
-
     for (let i = 0; i < 30; i++) {
       thesesData.push({
         first_name: `Student${i + 1}`,
@@ -81,6 +79,7 @@ async function seedExtendedTheses() {
         grade: grades[i % grades.length],
         keywords: keywordsList[i % keywordsList.length],
         abstract: abstracts[i % abstracts.length],
+        title_language: "sr",
         user_id: users[0].id
       });
     }
