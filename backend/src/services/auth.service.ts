@@ -99,38 +99,32 @@ export const deleteUser = async (id: number): Promise<void> => {
  * and returns a safe user object plus JWT token.
  */
 export const loginUser = async (username: string, password: string) => {
-  try {
-    const user = await findUserByUsername(username);
-    if (!user) {
-      throw new Error('User not found');
-    }
-
-    // Use password_hash field for comparison
-    const ok = await validatePassword(password, user.password_hash);
-    if (!ok) {
-      throw new Error('Invalid credentials');
-    }
-
-    const token = await createToken(user);
-
-    // Return safe user object without password_hash
-    const safeUser = {
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      first_name: user.first_name,
-      last_name: user.last_name,
-      enrollment_year: user.enrollment_year,
-      role: user.role,
-      profile_picture: user.profile_picture,
-      occupation: user.occupation,
-      is_active: user.is_active,
-      created_at: user.created_at,
-      updated_at: user.updated_at,
-    };
-
-    return { user: safeUser, token };
-  } catch (error: any) {
-    throw new Error('Error logging in: ' + (error.message || error));
+  const user = await findUserByUsername(username);
+  if (!user) {
+    throw new Error('auth.userNotFound');
   }
+
+  const ok = await validatePassword(password, user.password_hash);
+  if (!ok) {
+    throw new Error('auth.invalidCredentials');
+  }
+
+  const token = await createToken(user);
+
+  const safeUser = {
+    id: user.id,
+    username: user.username,
+    email: user.email,
+    first_name: user.first_name,
+    last_name: user.last_name,
+    enrollment_year: user.enrollment_year,
+    role: user.role,
+    profile_picture: user.profile_picture,
+    occupation: user.occupation,
+    is_active: user.is_active,
+    created_at: user.created_at,
+    updated_at: user.updated_at,
+  };
+
+  return { user: safeUser, token };
 };

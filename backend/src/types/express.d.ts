@@ -1,4 +1,4 @@
-// This file extends the express library's types to include custom request properties.
+import { Request } from "express";
 
 declare global {
   namespace Express {
@@ -13,5 +13,3 @@ declare global {
     }
   }
 }
-
-export {};

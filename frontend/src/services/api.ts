@@ -11,12 +11,14 @@ const api = axios.create({
   withCredentials: false,
 });
 
-// Add token to requests
+// Add token and language to requests
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  const language = localStorage.getItem("language") || "me";
+  config.headers["Accept-Language"] = language;
   return config;
 });
 
