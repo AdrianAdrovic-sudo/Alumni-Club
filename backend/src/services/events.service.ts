@@ -1,9 +1,8 @@
-import { PrismaClient, RSVPStatus, EventStatus, EventVisibility  } from "@prisma/client";
+import { RSVPStatus, EventStatus, EventVisibility  } from "@prisma/client";
 import { writeFileSync } from "fs";
 import { join } from "path";
 import { createEvents } from "ics";
-
-const prisma = new PrismaClient();
+import prisma from "../prisma";
 
 /**
  * RSVP (ulogovani korisnik)

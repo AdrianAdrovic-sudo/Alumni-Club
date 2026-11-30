@@ -1,6 +1,5 @@
 import { Router } from "express";
-import { authenticate } from "../middlewares/auth.middleware";
-import { adminOnly } from "../middlewares/adminOnly.middleware";
+import { authenticate, requireAdmin } from "../middlewares/auth.middleware";
 import {
   getAdminInquiries,
   markAdminInquiryRead,
@@ -9,8 +8,8 @@ import {
 
 const router = Router();
 
-router.get("/", authenticate, adminOnly, getAdminInquiries);
-router.patch("/:id/read", authenticate, adminOnly, markAdminInquiryRead);
-router.delete("/:id", authenticate, adminOnly, deleteAdminInquiry);
+router.get("/", authenticate, requireAdmin, getAdminInquiries);
+router.patch("/:id/read", authenticate, requireAdmin, markAdminInquiryRead);
+router.delete("/:id", authenticate, requireAdmin, deleteAdminInquiry);
 
 export default router;

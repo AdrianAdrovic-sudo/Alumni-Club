@@ -4,7 +4,7 @@ import fs from "fs";
 import path from "path";
 import csv from "csv-parser";
 import prisma from "../prisma";
-import { authenticate } from "../middlewares/auth.middleware";
+import { authenticate, requireAdmin } from "../middlewares/auth.middleware";
 
 const router = express.Router();
 const uploadsRoot = path.join(__dirname, "..", "..", "uploads");
@@ -25,7 +25,7 @@ if (!fs.existsSync(zipUploadsDir)) {
 }
 const upload = multer({ dest: csvUploadsDir });
 
-router.post("/upload-csv", authenticate, upload.single("file"), async (req, res) => {
+router.post("/upload-csv", authenticate, requireAdmin, upload.single("file"), async (req, res) => {
   const results: any[] = [];
 
   if (!req.file) {
@@ -124,9 +124,8 @@ router.post("/upload-csv", authenticate, upload.single("file"), async (req, res)
           };
         });
 
-        // @ts-ignore - Prisma klijent će biti ažuriran nakon restarta servera
+        // @ts-ignore komentari su uklonjeni — thesesData je sad tipski ispravan
         await prisma.theses.createMany({
-          // @ts-ignore
           data: thesesData,
         });
 

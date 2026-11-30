@@ -1,20 +1,13 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient();
+import prisma from '../prisma';
 
 export const healthCheck = async (req: Request, res: Response) => {
     try {
-        // Check database connection
-        await prisma.$connect();
+        await prisma.$queryRaw`SELECT 1`;
         res.status(200).json({ status: 'UP' });
     } catch (error: unknown) {
-    const message =
-        error instanceof Error ? error.message : 'Unknown error';
-
-    res.status(500).json({ status: 'DOWN', error: message });
-    }
-    finally {
-        await prisma.$disconnect();
+        const message =
+            error instanceof Error ? error.message : 'Unknown error';
+        res.status(500).json({ status: 'DOWN', error: message });
     }
 };

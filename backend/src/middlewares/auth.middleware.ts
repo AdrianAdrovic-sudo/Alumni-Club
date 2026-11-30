@@ -1,8 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import jwt, { TokenExpiredError } from "jsonwebtoken";
-import { PrismaClient } from "@prisma/client";
-
-const prisma = new PrismaClient();
+import prisma from "../prisma";
 
 interface AuthJwtPayload {
   sub?: number;
@@ -10,18 +8,6 @@ interface AuthJwtPayload {
   email?: string;
   role?: string;
   username?: string;
-}
-
-declare global {
-  namespace Express {
-    interface Request {
-      user?: {
-        id: number;
-        email: string;
-        role: string;
-      };
-    }
-  }
 }
 
 export const authenticate = async (
@@ -37,11 +23,9 @@ export const authenticate = async (
   }
 
   try {
-    // jwt.verify returns string | jwt.JwtPayload
     const decodedRaw = jwt.verify(token, process.env.JWT_SECRET!);
 
     if (typeof decodedRaw === "string") {
-      // Shouldn't happen with our tokens, but be safe
       return res.status(401).json({ message: "Invalid token" });
     }
 

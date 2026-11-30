@@ -1,8 +1,6 @@
-import { PrismaClient } from '@prisma/client';
 import { CreateUserInput, UpdateUserInput, UserFilters } from '../types/admin.types';
 import bcrypt from 'bcrypt';
-
-const prisma = new PrismaClient();
+import prisma from '../prisma';
 
 export class AdminService {
   // User Management

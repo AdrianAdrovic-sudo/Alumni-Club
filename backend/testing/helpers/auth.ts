@@ -2,8 +2,8 @@ import request from "supertest";
 import app from "../../src/app";
 
 export async function getToken(): Promise<string> {
-  const username = process.env.TEST_USER_USERNAME || "superadmin";
-  const password = process.env.TEST_USER_PASSWORD || "Ansar123!";
+  const username = process.env.TEST_USER_USERNAME || "admin";
+  const password = process.env.TEST_USER_PASSWORD || "TestAdmin123!";
 
   const res = await request(app)
     .post("/api/auth/login")

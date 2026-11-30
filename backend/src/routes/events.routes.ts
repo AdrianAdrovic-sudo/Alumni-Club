@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { PrismaClient, RSVPStatus } from "@prisma/client";
+import { RSVPStatus } from "@prisma/client";
 import { z } from "zod";
 import { authenticate, requireAdmin } from "../middlewares/auth.middleware";
 import { EventVisibility, EventStatus } from "../types/enums";
@@ -13,8 +13,7 @@ import {
   generateICalFeed,
   getEventWithStats,
 } from "../services/events.service";
-
-const prisma = new PrismaClient();
+import prisma from "../prisma";
 const router = Router();
 
 // --- Zod schema za validaciju ---
@@ -72,6 +71,18 @@ router.get("/", async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Database error" });
+  }
+});
+
+// --- GET /api/events/calendar (svi publisovani eventi) ---
+router.get("/calendar", async (req, res) => {
+  try {
+    const icsData = await generateICalFeed();
+    res.setHeader("Content-Type", "text/calendar");
+    res.send(icsData);
+  } catch (err: any) {
+    console.error(err);
+    res.status(500).json({ error: err.message });
   }
 });
 
@@ -258,15 +269,5 @@ router.get("/:id/calendar", async (req, res) => {
   }
 });
 
-router.get("/calendar", async (req, res) => {
-  try {
-    const icsData = await generateICalFeed();
-    res.setHeader("Content-Type", "text/calendar");
-    res.send(icsData);
-  } catch (err: any) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
-  }
-});
 
 export default router;

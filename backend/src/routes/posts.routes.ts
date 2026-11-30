@@ -86,6 +86,24 @@ router.post(
 );
 
 /**
+ * GET /api/posts/:id
+ * Javna ruta – vraća jedan post po ID-u
+ */
+router.get("/posts/:id", async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const post = await getPostById(id);
+    if (!post) {
+      return res.status(404).json({ message: "Post not found" });
+    }
+    return res.json(post);
+  } catch (err) {
+    console.error("Error fetching post:", err);
+    return res.status(500).json({ message: "Server error" });
+  }
+});
+
+/**
  * GET /api/posts/pending
  * Admin – lista postova na čekanju
  */

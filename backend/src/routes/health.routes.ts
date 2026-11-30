@@ -1,13 +1,11 @@
 import { Router } from 'express';
-import { PrismaClient } from '@prisma/client';
+import prisma from '../prisma';
 
 const router = Router();
-const prisma = new PrismaClient();
 
 router.get('/', async (req, res) => {
     try {
-        // Simple database connection check
-        await prisma.$connect();
+        await prisma.$queryRaw`SELECT 1`;
         res.json({ status: 'OK', database: 'connected' });
     } catch (error) {
         res.status(500).json({ status: 'ERROR', database: 'disconnected' });

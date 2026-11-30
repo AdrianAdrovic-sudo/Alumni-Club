@@ -46,42 +46,43 @@ export const sendEnrollApplication = async (req: Request, res: Response) => {
     return res.status(400).json({ error: "Neispravna godina upisa." });
   }
 
-  // Provjeri da li email već postoji
-  const existingUser = await prisma.users.findUnique({ where: { email } });
-  if (existingUser) {
-    return res.status(409).json({ error: "Korisnik sa ovim emailom već postoji." });
-  }
-
   try {
+    // Provjeri da li email već postoji
+    const existingUser = await prisma.users.findUnique({ where: { email } });
+    if (existingUser) {
+      return res.status(409).json({ error: "Korisnik sa ovim emailom već postoji." });
+    }
+
     // Generisanje kredencijala — šifra = username (korisnik je treba promijeniti)
     const username = await generateUsername(first_name, last_name);
     const plainPassword = username;
     const password_hash = await bcrypt.hash(plainPassword, 10);
 
-    // Kreiranje naloga
-    const newUser = await prisma.users.create({
-      data: {
-        first_name,
-        last_name,
-        email,
-        username,
-        password_hash,
-        enrollment_year,
-        role: "user",
-        is_active: true,
-      },
-    });
-
-    // Zabilježi u contact_inquiries za admin pregled
     const subject = `[Enroll] Nova prijava: ${first_name} ${last_name}`;
-    await prisma.contact_inquiries.create({
-      data: {
-        full_name: `${first_name} ${last_name}`,
-        email,
-        subject,
-        message: message || "(bez poruke)",
-      },
-    });
+
+    // Kreiranje naloga i contact_inquiries u transakciji
+    const [newUser] = await prisma.$transaction([
+      prisma.users.create({
+        data: {
+          first_name,
+          last_name,
+          email,
+          username,
+          password_hash,
+          enrollment_year,
+          role: "user",
+          is_active: true,
+        },
+      }),
+      prisma.contact_inquiries.create({
+        data: {
+          full_name: `${first_name} ${last_name}`,
+          email,
+          subject,
+          message: message || "(bez poruke)",
+        },
+      }),
+    ]);
 
     const from = process.env.FROM_EMAIL;
     const adminTo = process.env.ENROLL_TO || process.env.CONTACT_INBOX_EMAIL || from;
