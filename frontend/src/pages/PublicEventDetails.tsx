@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Calendar, MapPin, Users, Info } from "lucide-react";
+import { formatDateTimeLong, formatTime } from "../utils/formatDate";
 
 interface Event {
   id: number;
@@ -185,18 +186,9 @@ export default function PublicEventDetails() {
           {/* DATUM */}
           <div className="flex items-center gap-2 text-[#294a70] font-semibold">
             <Calendar className="w-5 h-5 text-[#ffab1f]" />
-            {new Date(event.start_time).toLocaleString("sr-RS", {
-              day: "2-digit",
-              month: "long",
-              year: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
+            {formatDateTimeLong(event.start_time)}
             {" — "}
-            {new Date(event.end_time).toLocaleString("sr-RS", {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
+            {formatTime(event.end_time)}
           </div>
 
           {/* LOKACIJA */}
@@ -244,7 +236,7 @@ export default function PublicEventDetails() {
                 </div>
                 <div className="text-sm text-gray-500 mt-1">
                   Prijavljeni:{" "}
-                  {new Date(rsvp.registered_at).toLocaleString("sr-RS")}
+                  {formatDateTime(rsvp.registered_at)}
                 </div>
               </div>
             )}

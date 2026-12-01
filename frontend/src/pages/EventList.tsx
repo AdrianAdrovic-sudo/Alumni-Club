@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { formatDateTime } from "../utils/formatDate";
 
 interface Event {
   id: number;
@@ -137,8 +138,8 @@ const EventList: React.FC = () => {
                     className="border-b hover:bg-gray-50 transition"
                   >
                     <td className="p-4 font-medium">{ev.title}</td>
-                    <td className="p-4">{new Date(ev.start_time).toLocaleString()}</td>
-                    <td className="p-4">{new Date(ev.end_time).toLocaleString()}</td>
+                    <td className="p-4">{formatDateTime(ev.start_time)}</td>
+                    <td className="p-4">{formatDateTime(ev.end_time)}</td>
                     <td className="p-4">{ev.location}</td>
                     <td className="p-4">
                       <span

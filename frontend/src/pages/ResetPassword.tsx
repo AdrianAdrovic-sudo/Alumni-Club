@@ -76,6 +76,16 @@ export default function ResetPassword() {
       return;
     }
 
+    if (newPassword.length < 8) {
+      setError("Nova šifra mora imati najmanje 8 karaktera.");
+      return;
+    }
+
+    if (!/[a-zA-Z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
+      setError("Nova šifra mora sadržavati i slova i brojeve.");
+      return;
+    }
+
     if (newPassword !== confirmPassword) {
       setError("Šifre se ne poklapaju.");
       return;

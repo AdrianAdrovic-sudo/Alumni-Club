@@ -1,5 +1,6 @@
 import { useEffect, useState, FormEvent } from "react";
 import { useAuth } from "../context/AuthContext";
+import { formatDateTime } from "../utils/formatDate";
 
 interface Message {
   id: number;
@@ -73,8 +74,7 @@ export default function Inbox() {
   }
 
   function formatDate(dateStr: string) {
-    const d = new Date(dateStr);
-    return d.toLocaleString("sr-ME");
+    return formatDateTime(dateStr);
   }
 
   async function handleSelectMessage(msg: Message) {

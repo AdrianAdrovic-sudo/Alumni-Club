@@ -96,10 +96,17 @@ export async function resetConfirm(req: Request, res: Response) {
     });
   }
 
-  if (typeof newPassword !== "string" || newPassword.length < 6 || newPassword.length > 72) {
+  if (typeof newPassword !== "string" || newPassword.length < 8 || newPassword.length > 72) {
     return res
       .status(400)
-      .json({ message: "Šifra mora imati između 6 i 72 karaktera." });
+      .json({ message: "Šifra mora imati između 8 i 72 karaktera." });
+  }
+
+  // Šifra mora sadržavati slova i brojeve
+  if (!/[a-zA-Z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
+    return res.status(400).json({
+      message: "Šifra mora sadržavati i slova i brojeve.",
+    });
   }
 
   try {

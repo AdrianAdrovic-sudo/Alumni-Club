@@ -362,8 +362,12 @@ export default function MyProfile() {
       setPasswordMsg({ type: "error", text: "Sva polja su obavezna." });
       return;
     }
-    if (passwordForm.newPassword.length < 6) {
-      setPasswordMsg({ type: "error", text: "Nova šifra mora imati najmanje 6 karaktera." });
+    if (passwordForm.newPassword.length < 8) {
+      setPasswordMsg({ type: "error", text: "Nova šifra mora imati najmanje 8 karaktera." });
+      return;
+    }
+    if (!/[a-zA-Z]/.test(passwordForm.newPassword) || !/[0-9]/.test(passwordForm.newPassword)) {
+      setPasswordMsg({ type: "error", text: "Nova šifra mora sadržavati i slova i brojeve." });
       return;
     }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {

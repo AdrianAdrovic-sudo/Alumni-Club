@@ -18,6 +18,8 @@ interface EventData {
 
 const PublicCalendar: React.FC = () => {
   const [events, setEvents] = useState<EventInput[]>([]);
+  // Datum na koji se kalendar otvara (default: danas)
+  const [initialDate, setInitialDate] = useState<string | undefined>(undefined);
 
   // ako postoji token → user je ulogovan
   const token = localStorage.getItem("token");
@@ -55,6 +57,17 @@ const PublicCalendar: React.FC = () => {
         }));
 
         setEvents(formatted);
+
+        // Ako nema budućih događaja, otvori kalendar na mjesecu
+        // prvog (najnovijeg) prošlog događaja da ne izgleda prazno
+        const now = new Date();
+        const future = filtered.filter((ev) => new Date(ev.start_time) >= now);
+        if (future.length === 0 && filtered.length > 0) {
+          const latest = filtered.reduce((a, b) =>
+            new Date(a.start_time) > new Date(b.start_time) ? a : b
+          );
+          setInitialDate(latest.start_time);
+        }
       } catch (err) {
         console.error("Greška kod učitavanja kalendara:", err);
       }
@@ -93,6 +106,7 @@ const PublicCalendar: React.FC = () => {
       <FullCalendar
         plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
         initialView="dayGridMonth"
+        initialDate={initialDate}
         events={events}
         eventClick={handleEventClick}
         headerToolbar={{
@@ -101,6 +115,12 @@ const PublicCalendar: React.FC = () => {
           right: "dayGridMonth,timeGridWeek,timeGridDay",
         }}
         height="auto"
+        buttonText={{
+          today: "Danas",
+          month: "Mjesec",
+          week: "Sedmica",
+          day: "Dan",
+        }}
       />
     </div>
   );

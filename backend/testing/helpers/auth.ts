@@ -3,7 +3,7 @@ import app from "../../src/app";
 
 export async function getToken(): Promise<string> {
   const username = process.env.TEST_USER_USERNAME || "admin";
-  const password = process.env.TEST_USER_PASSWORD || "TestAdmin123!";
+  const password = process.env.TEST_USER_PASSWORD || "Admin123!";
 
   const res = await request(app)
     .post("/api/auth/login")

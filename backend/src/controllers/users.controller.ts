@@ -308,8 +308,15 @@ export async function changePassword(req: Request, res: Response) {
     return res.status(400).json({ message: "Trenutna i nova šifra su obavezne." });
   }
 
-  if (typeof newPassword !== "string" || newPassword.length < 6 || newPassword.length > 72) {
-    return res.status(400).json({ message: "Nova šifra mora imati između 6 i 72 karaktera." });
+  if (typeof newPassword !== "string" || newPassword.length < 8 || newPassword.length > 72) {
+    return res.status(400).json({ message: "Nova šifra mora imati između 8 i 72 karaktera." });
+  }
+
+  // Šifra mora sadržavati slova i brojeve
+  if (!/[a-zA-Z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
+    return res.status(400).json({
+      message: "Nova šifra mora sadržavati i slova i brojeve.",
+    });
   }
 
   try {

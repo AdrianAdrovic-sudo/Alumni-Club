@@ -229,7 +229,7 @@ export const Blog = (props: BlogProps) => {
         fullName: post.users
           ? `${post.users.first_name} ${post.users.last_name}`
           : "Nepoznat autor",
-        date: post.created_at ? new Date(post.created_at).toLocaleDateString() : "",
+        date: post.created_at ? new Date(post.created_at).toLocaleDateString("sr-Latn-ME", { day: "2-digit", month: "2-digit", year: "numeric" }) : "",
       }));
 
       // Backend već vraća blogove sortirane po created_at DESC (najnoviji prvi)

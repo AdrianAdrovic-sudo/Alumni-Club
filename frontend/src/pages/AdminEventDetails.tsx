@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { formatDateTime } from "../utils/formatDate";
 
 interface Attendee {
   id: number;
@@ -167,8 +168,7 @@ const AdminEventDetails: React.FC = () => {
             </p>
             <p>
               <strong>Vrijeme:</strong>{" "}
-              {new Date(event.start_time).toLocaleString()} –{" "}
-              {new Date(event.end_time).toLocaleString()}
+              {formatDateTime(event.start_time)} – {formatDateTime(event.end_time)}
             </p>
 
             <div className="mt-4 p-4 bg-gray-50 rounded border space-y-1">

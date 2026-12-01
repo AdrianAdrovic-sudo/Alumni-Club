@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Calendar, MapPin } from "lucide-react";
 import PublicCalendar from "./PublicCalendar";
+import { formatDateTimeLong } from "../utils/formatDate";
 
 interface Event {
   id: number;
@@ -109,13 +110,7 @@ export default function PublicEventList() {
                   {/* DATUM */}
                   <div className="flex items-center gap-2 text-[#294a70] font-semibold mb-4">
                     <Calendar className="w-5 h-5 text-[#ffab1f]" />
-                    {new Date(ev.start_time).toLocaleDateString("sr-RS", {
-                      day: "2-digit",
-                      month: "long",
-                      year: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
+                    {formatDateTimeLong(ev.start_time)}
                   </div>
 
                   {/* NASLOV */}

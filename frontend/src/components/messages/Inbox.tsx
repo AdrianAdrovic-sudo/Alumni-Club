@@ -1,6 +1,7 @@
 // src/components/Messages/Inbox.tsx
 import React, { useEffect, useState } from 'react';
 import MessagesService, { Message } from '../../services/messagesService';
+import { formatDateTime } from '../../utils/formatDate';
 
 interface InboxProps {
   messages: Message[];
@@ -98,8 +99,7 @@ export default function Inbox({ messages, onRefresh, onDeleteLocal }: InboxProps
 
               <div className="text-xs text-gray-400">
                 Primljeno{' '}
-                {new Date(message.sent_date).toLocaleDateString()} at{' '}
-                {new Date(message.sent_date).toLocaleTimeString()}
+                {formatDateTime(message.sent_date)}
               </div>
             </div>
 

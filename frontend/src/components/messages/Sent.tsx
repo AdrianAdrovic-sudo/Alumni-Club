@@ -1,6 +1,7 @@
 // src/components/Messages/Sent.tsx
 import React from 'react';
 import { Message } from '../../services/messagesService';
+import { formatDateTime } from '../../utils/formatDate';
 
 interface SentProps {
   messages: Message[];
@@ -40,8 +41,7 @@ export default function Sent({ messages, onDeleteLocal }: SentProps) {
               {message.content}
             </p>
             <div className="text-sm text-gray-500">
-              Sent on {new Date(message.sent_date).toLocaleDateString()} at{' '}
-              {new Date(message.sent_date).toLocaleTimeString()}
+              Poslato {formatDateTime(message.sent_date)}
             </div>
           </div>
 

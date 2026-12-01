@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import AdminService, { ContactInquiry } from "../../services/adminService";
+import { formatDateTime } from "../../utils/formatDate";
 
 function formatDate(iso: string) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString();
+  return formatDateTime(iso);
 }
 
 export default function AdminInquiries() {

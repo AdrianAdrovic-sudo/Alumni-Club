@@ -3,7 +3,6 @@ import { Request, Response } from "express";
 import prisma from "../prisma";
 import { mailTransporter } from "../config/mail";
 import bcrypt from "bcryptjs";
-import crypto from "crypto";
 
 function escapeHtml(input: string) {
   const map: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" };
@@ -32,8 +31,18 @@ async function generateUsername(firstName: string, lastName: string): Promise<st
   }
 }
 
-/** Generira random šifru */
-// Šifra se više ne koristi (password = username), ali ostavljamo za eventualnu buduću upotrebu
+/** Generira jednostavnu šifru od imena i prezimena: prvi dio imena + prvi dio prezimena + 2 cifre (npr. "markpetr87") */
+function generateSimplePassword(firstName: string, lastName: string): string {
+  const clean = (s: string) =>
+    s.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-zA-Z]/g, "").toLowerCase();
+
+  const first = clean(firstName).slice(0, 4) || "alumni"; // prva 4 slova imena
+  const last = clean(lastName).slice(0, 4) || "fit";      // prva 4 slova prezimena
+  const digits = Math.floor(10 + Math.random() * 90);      // 2 cifre
+
+  return `${first}${last}${digits}`;
+}
 
 export const sendEnrollApplication = async (req: Request, res: Response) => {
   const first_name = String(req.body?.first_name || "").trim();
@@ -69,9 +78,9 @@ export const sendEnrollApplication = async (req: Request, res: Response) => {
       return res.status(409).json({ error: "Korisnik sa ovim emailom već postoji." });
     }
 
-    // Generisanje kredencijala — nasumična šifra (korisnik je treba promijeniti)
+    // Generisanje kredencijala — jednostavna početna šifra (korisnik je treba promijeniti)
     const username = await generateUsername(first_name, last_name);
-    const plainPassword = crypto.randomBytes(9).toString("base64url"); // nasumična početna šifra
+    const plainPassword = generateSimplePassword(first_name, last_name);
     const password_hash = await bcrypt.hash(plainPassword, 10);
 
     const subject = `[Enroll] Nova prijava: ${first_name} ${last_name}`;
