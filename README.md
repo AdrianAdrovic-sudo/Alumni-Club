@@ -41,6 +41,7 @@ DATABASE_URL="postgresql://postgres:<lozinka>@localhost:5432/alumni_club_dev?sch
 PORT=4000
 NODE_ENV=development
 JWT_SECRET="<jaka nasumična lozinka, min 32 karaktera>"
+ALLOWED_ORIGINS=http://localhost:5173,https://alumni.fakultet.me
 PRISMA_LOG_LEVEL=info
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
@@ -193,8 +194,14 @@ npm run build
 
 ### CORS
 
-Prije deploy-a dodati domene servera u `allowedOrigins` listu u
-`backend/src/app.ts`.
+CORS adrese se konfigurišu kroz `ALLOWED_ORIGINS` env varijablu u
+`backend/.env` (zapare odvojene zarezom). Primjer:
+
+```
+ALLOWED_ORIGINS=https://alumni.fakultet.me,https://www.alumni.fakultet.me
+```
+
+Promjena ne zahtijeva izmjenu koda — dovoljno je urediti `.env` i restartovati server.
 
 ### Environment
 

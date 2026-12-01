@@ -25,15 +25,21 @@ const uploadsRoot = path.join(__dirname, "..", "uploads");
 
 /**
  * CORS CONFIGURATION
- * Allows:
- * - Render frontend
- * - Local development
+ * Dozvoljene adrese se čitaju iz env varijable ALLOWED_ORIGINS
+ * (zapare odvojene zarezom), npr. u .env:
+ *   ALLOWED_ORIGINS=http://localhost:5173,https://alumni.fakultet.me
+ * Ako varijabla nije postavljena, koriste se default vrijednosti ispod.
  */
-const allowedOrigins = [
+const defaultOrigins = [
   "http://localhost:5173",
   "http://localhost:5174",
-  "https://alumni-club.onrender.com",
 ];
+
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean)
+  .concat(defaultOrigins);
 
 app.use(
   cors({
