@@ -126,16 +126,16 @@ export const sendEnrollApplication = async (req: Request, res: Response) => {
           </div>
           <div style="background: #fff8e1; border-left: 4px solid #ff9500; padding: 12px 16px; margin: 16px 0; border-radius: 4px;">
             <p style="margin: 0; color: #b45309; font-size: 14px;">
-              ⚠️ <strong>Preporučujemo</strong> da promijenite šifru odmah nakon prve prijave.<br>
+              <strong>Preporučujemo</strong> da promijenite šifru odmah nakon prve prijave.<br>
               To možete uraditi u sekciji <em>Moj profil → Promjena šifre</em>.
             </p>
           </div>
-          <p>Prijavite se na: <a href="${process.env.FRONTEND_URL || "http://localhost:5173"}/login" style="color: #294a70; font-weight: bold;">Alumni klub FIT</a></p>
+          <p>Prijavite se na <a href="${process.env.FRONTEND_URL || "http://localhost:5173"}/login" style="color: #294a70; font-weight: bold; text-decoration: underline;">Alumni klub FIT</a></p>
           <hr style="border: none; border-top: 1px solid #eee; margin: 24px 0;">
           <p style="color: #aaa; font-size: 12px;">Alumni klub — Fakultet za informacione tehnologije, Univerzitet Mediteran</p>
         </div>
       `,
-      text: `Dobrodošli u Alumni klub FIT!\n\nKorisničko ime: ${username}\nŠifra: ${plainPassword}\n\n⚠ Preporučujemo da promijenite šifru odmah nakon prve prijave (Moj profil → Promjena šifre).\n\nPrijavite se na: ${process.env.FRONTEND_URL || "http://localhost:5173"}/login`,
+      text: `Dobrodošli u Alumni klub FIT!\n\nKorisničko ime: ${username}\nŠifra: ${plainPassword}\n\nPreporučujemo da promijenite šifru odmah nakon prve prijave (Moj profil → Promjena šifre).\n\nPrijavite se na: ${process.env.FRONTEND_URL || "http://localhost:5173"}/login`,
     });
     } catch (mailErr) {
       console.error("Enroll mail error:", mailErr);

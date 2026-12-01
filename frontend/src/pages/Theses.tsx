@@ -383,17 +383,17 @@ export default function DiplomskiRadovi() {
 
                 {/* Results */}
                 <div className="flex-1">
-                  {!isSearching ? (
+                  {currentItems.length === 0 ? (
                     <div className="bg-white rounded-lg shadow-md p-12 text-center">
                       <div className="text-6xl mb-4"></div>
-                      <h3 className="text-2xl font-bold text-[#294a70] mb-2">Pretražite diplomske radove</h3>
-                      <p className="text-gray-600">Koristite search ili filtere sa leve strane da pronađete radove.</p>
-                    </div>
-                  ) : currentItems.length === 0 ? (
-                    <div className="bg-white rounded-lg shadow-md p-12 text-center">
-                      <div className="text-6xl mb-4"></div>
-                      <h3 className="text-2xl font-bold text-[#294a70] mb-2">Nema rezultata</h3>
-                      <p className="text-gray-600">Pokušajte sa drugačijim kriterijumima pretrage.</p>
+                      <h3 className="text-2xl font-bold text-[#294a70] mb-2">
+                        {podaci.length === 0 ? "Nema diplomskih radova" : "Nema rezultata"}
+                      </h3>
+                      <p className="text-gray-600">
+                        {podaci.length === 0
+                          ? "Još uvijek nema unesenih diplomskih radova."
+                          : "Pokušajte sa drugačijim kriterijumima pretrage."}
+                      </p>
                     </div>
                   ) : (
                     <>

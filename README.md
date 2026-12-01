@@ -1,278 +1,210 @@
-# Alumni Club Platform Guide 
+# Alumni Club Platform
 
-A full-stack alumni management platform built with React + TypeScript frontend and Node.js + Express + Prisma backend.
+Full-stack alumni platforma Fakulteta za informacione tehnologije (FIT), Univerzitet Mediteran. React + TypeScript frontend, Node.js + Express + Prisma backend, PostgreSQL baza.
 
-## 🌐 Deployment Status
-
-As of 2.10.2026, this project is fully deployed and operational exclusively on Render.
-Local execution is no longer supported due to environment coupling, hosted database constraints, and production-only configuration.
-
-🔗 Live Application:
-https://alumni-club.onrender.com
-
-All services, including backend API, database, email workflows, and authentication, are bound to the Render hosting environment.
-
-Automated email workflows are presently inactive due to the expiration of the SendGrid free-tier service. The implementation remains intact and can be reactivated upon renewal of email service credentials.
-
-## 🚀 Tech Stack
+## Tech Stack
 
 ### Frontend
-- **React 18** with TypeScript
-- **Vite** for fast development
-- **Tailwind CSS** for styling
-- **React Router** for navigation
-- **React Icons** for icons
+- **React 18** sa TypeScript-om
+- **Vite** build alat
+- **Tailwind CSS** za stilizovanje
+- **React Router** za navigaciju
+- **FullCalendar** za pregled događaja
 
 ### Backend
-- **Node.js** with Express
+- **Node.js** + **Express**
 - **TypeScript**
-- **Prisma** ORM with PostgreSQL
-- **JWT** for authentication
-- **bcrypt** for password hashing
-- **CORS** for cross-origin requests
+- **Prisma ORM** + **PostgreSQL**
+- **JWT** autentifikacija
+- **bcrypt** heširanje lozinki
+- **Nodemailer** (Gmail SMTP) za emailove
+- **Zod** validacija ulaza
 
-## 🛠️ Setup Instructions
+## Lokalni razvoj
 
-### Prerequisites
-- Node.js (v18 or higher)
-- PostgreSQL database
-- npm or yarn
+### Zahtjevi
+- Node.js v18 ili noviji
+- PostgreSQL baza
+- npm
 
-# 1. Backend Setup
+### 1. Backend
 
-
-### Navigate to backend directory
-```
+```bash
 cd backend
-```
-### Install dependencies
-```
 npm install
 ```
 
-## Set up environment variables
-### Create .env file in backend/ with: 
+Kreiraj `backend/.env`:
+
 ```
-DATABASE_URL="postgresql://username:password@localhost:5432/alumni_club_dev?schema=public"
+DATABASE_URL="postgresql://postgres:<lozinka>@localhost:5432/alumni_club_dev?schema=public"
 PORT=4000
 NODE_ENV=development
-JWT_SECRET="your_jwt_secret"
+JWT_SECRET="<jaka nasumična lozinka, min 32 karaktera>"
 PRISMA_LOG_LEVEL=info
-SMTP_HOST=smtp.sendgrid.net
+SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
-SMTP_USER=apikey
-SMTP_PASS=????????????
-FROM_EMAIL=fit.alumni.club@gmail.com      
-ENROLL_TO=fit.alumni.club@gmail.com
-CONTACT_INBOX_EMAIL=fit.alumni.club@gmail.com
-```
-# 
-
-## Set up environment variables
-### Create .env file in frontend/ with: 
+SMTP_USER=<gmail nalog>
+SMTP_PASS=<app password>
+FROM_EMAIL=<email pošiljaoca>
+ENROLL_TO=<email za prijave>
+CONTACT_INBOX_EMAIL=<email za upite>
 ```
 
-VITE_TINYMCE_API_KEY=qkcx67femxnaq01itdjrlnliucc2at403pzwt57aici7njws
-```
-# 
+Kreiraj bazu i pokreni server:
 
-### Set up database
-```
-npx prisma db pull
+```bash
 npx prisma generate
 npx prisma db push
-```
-
-### Start the backend server
-```
 npm run dev
 ```
 
-### Backend will run on ``` http://localhost:4000 ```
+Backend radi na `http://localhost:4000`.
 
-# 2. Frontend Setup
+### 2. Frontend
 
-### Navigate to frontend directory (in a new terminal)
+Kreiraj `frontend/.env`:
+
 ```
+VITE_API_URL=http://localhost:4000
+VITE_TINYMCE_API_KEY=<key>
+```
+
+```bash
 cd frontend
-```
-
-### Install dependencies
-```
 npm install
-```
-
-### Start the development server
-```
 npm run dev
 ```
-### Frontend will run on ``` http://localhost:5173 ```
 
-# 🔐 Authentication
+Frontend radi na `http://localhost:5173`.
 
-### The platform uses JWT-based authentication:
-    Login: POST /api/auth/login with username and password
-    Protected Routes: Admin dashboard requires admin role
-    Auto-logout: Token expiration after 1 hours
+### Oba odjednom (iz root foldera)
 
-### Default Admin user
-#### To create an admin user, run the admin creation script:
+```bash
+npm run dev
 ```
-# From backend directory
-npx ts-node src/scripts/create-admin.ts
+
+## Admin nalog
+
+Nakon što baza radi, kreira se admin skriptom. Uredite kredencijale unutar
+`backend/src/script/create-admin.ts`, pa:
+
+```bash
+cd backend
+npx ts-node src/script/create-admin.ts
 ```
-#### Or use the interactive version:
-```
-npx ts-node src/scripts/create-admin-interactive.ts
-```
-# 📊 API Endpoints
-#### Authentication
 
-    POST /api/auth/login - User login
+Lozinke: minimum 8 karaktera, moraju sadržavati slova i brojeve.
 
-#### Alumni Management
+## Arhitektura
 
-    GET /api/alumni - Get all alumni members
-
-    GET /api/alumni/:id - Get specific alumni
-
-#### Health Check
-
-    GET /api/health - Check API status
-
-### Backend Architecture
-    backend/
-    ├── prisma/            # Prisma schema and migrations
-    ├── src/
-    │   ├── controllers/  # Request handlers (no business logic)
-    │   ├── services/     # Core business logic
-    │   ├── routes/       # Express route definitions
-    │   ├── middlewares/  # Authentication and authorization
-    │   ├── config/       # Configuration files
-    │   ├── utils/        # Helper utilities
-    │   ├── types/        # Shared TypeScript types
-    │   ├── app.ts        # Express app setup
-    │   └── server.ts     # Server entry point
-    ├── uploads/           # User-uploaded files
-    └── testing/           # Jest and Supertest tests
-
-### Backend Rules
-
-    Controllers must remain thin
-
-    Business logic lives exclusively in services
-
-    All database access goes through Prisma
-
-    No raw SQL in application code
-
-    Core Backend Modules
-
-    Authentication and authorization
-
-    User profiles with visibility controls
-
-    Alumni directory with search and filtering
-
-    Blog system with admin approval
-
-    One-to-one inbox messaging
-
-    Event management with RSVP support
-
-    Contact and enrollment email workflows
-
-    Administrative control panel
-
-### Frontend Architecture
-    frontend/
-    ├── src/
-    │   ├── pages/        # Route-level pages
-    │   ├── components/   # Reusable UI components
-    │   ├── services/     # API communication layer
-    │   ├── context/      # Global state management
-    │   ├── assets/       # Static assets
-    │   └── App.tsx       # Route definitions
-
-### Frontend Rules
-
-    Pages contain presentation logic only
-
-    API calls are isolated in services/
-
-    Shared UI lives in components/
-
-    Role-based routing is enforced
-
-    Data Flow
-
-    User logs in
-
-    Backend issues a JWT token
-
-    Frontend stores the token
-
-    Token is attached to API requests
-
-    Backend validates token and role
-
-    JSON response is returned
-
-    UI updates accordingly
-
-### Testing
 ### Backend
 
-    Jest and Supertest
-
-    Covers authentication, messages, blog, and profile visibility
-
-    npm test
+```
+backend/
+├── prisma/            # Prisma shema i migracije
+├── src/
+│   ├── controllers/   # Request handleri (tanki, bez business logike)
+│   ├── services/       # Business logika
+│   ├── routes/         # Express rute
+│   ├── middlewares/    # Autentifikacija i autorizacija
+│   ├── config/         # Konfiguracija (env, mail)
+│   ├── utils/          # Helperi (i18n, formatiranje, upload)
+│   ├── types/          # Dijeljeni tipovi
+│   ├── app.ts          # Express aplikacija
+│   └── server.ts       # Ulazna tačka
+├── uploads/            # Upload-ovani fajlovi (gitignored)
+└── testing/            # Jest + Supertest testovi
+```
 
 ### Frontend
 
-    Manual QA
+```
+frontend/
+└── src/
+    ├── pages/          # Stranice po rutama
+    ├── components/     # Reusable UI komponente
+    ├── services/       # API komunikacija (axios)
+    ├── context/        AuthContext, LanguageContext
+    ├── utils/          # Helperi (formatiranje datuma)
+    └── App.tsx         # Definicije ruta
+```
 
-    Browser DevTools
+## Funkcionalnosti
 
-    Role-based UI verification
+- Autentifikacija sa JWT tokenima (rok 7 dana)
+- Administratorski panel (korisnici, sadržaj, statistika)
+- Imenik alumnista sa pretragom i filterima
+- Blog sistem sa odobravanjem postova od strane admina
+- Privatno dopisivanje između korisnika (inbox/sent)
+- Diplomski radovi: ručni unos, CSV import, PDF/ZIP upload, preuzimanje
+- Događaji sa RSVP podrškom (registracija, waitlist, kalendar .ics)
+- Kontakt i enroll email workflow-ovi
+- Višejezičnost: crnogorski (latinica) i engleski — poruke o greškama se
+  prevode preko `Accept-Language` headera
 
-    Environment & Security Notes
+## Internacionalizacija (i18n)
 
-    .env files must never be committed
+- Frontend: `LanguageContext` — jezik se čuva u `localStorage`
+- Svi API pozivi šalju `Accept-Language` header
+- Backend: `src/utils/i18n.ts` — rječnik poruka na `me` i `en`
+- Datumi se uvijek formatiraju u `sr-Latn-ME` (latinica) preko
+  `frontend/src/utils/formatDate.ts`
 
-    Prisma migrations should not be edited manually
+## Testiranje
 
-    Always update schema.prisma first
+```bash
+cd backend
+npm test
+```
 
-    Upload directories are ignored by git
+38 testova pokriva: login, teze (CRUD + CSV import), blog postove,
+poruke, enroll prijave, kontakt i vidljivost profila.
 
-    Extension Points
+Potrebni su pokrenut backend, baza i admin nalog
+(`testing/helpers/auth.ts` sadrži kredencijale ili env varijable
+`TEST_USER_USERNAME` / `TEST_USER_PASSWORD`).
 
-    The architecture supports safe future extensions such as:
+## Deploy na fakultetski server
 
-    Notifications
+### Zahtjevi servera
+- Node.js 18+
+- PostgreSQL baza
+- SMTP nalog za emailove
+- Static file server (nginx/apache) za frontend build
 
-    Group messaging
+### Koraci
 
-    Advanced admin analytics
+```bash
+# Backend
+cd backend
+npm install
+npx prisma generate
+npx prisma db push
+npm run build
+node dist/server.js        # ili preko PM2/systemd servisa
 
-    Forum enhancements
+# Frontend
+cd ../frontend
+npm install
+npm run build
+# dist/ se servira preko nginx/apache
+```
 
-    Event reminders
+### CORS
 
-    Extended profile metadata
+Prije deploy-a dodati domene servera u `allowedOrigins` listu u
+`backend/src/app.ts`.
 
-### Project Status
+### Environment
 
-    The project is feature-complete, stable, and ready for handover.
-    All core systems are implemented, documented, and structured for continued development.
+Na serveru kreirati `.env` fajlove (backend i frontend) sa produkcionim
+vrijednostima — isti format kao za lokalni razvoj, s tim da
+`FRONTEND_URL` i `VITE_API_URL` pokazuju na produkcione URL-ove.
 
-## 📬 Project Handover & Administration
+## Sigurnosne napomene
 
-For matters concerning project handover, maintenance, deployment access, or administrative oversight, please contact the current project administrator:
-
-Administrator: AdrianAdrovic-sudo
-Email: atko.adrovic@gmailc.com
-
-All credentials, hosting configurations, and operational knowledge are held by the administrator. Any future development, service reactivation, or ownership transfer should be coordinated directly through this contact.
+- `.env` fajlovi se nikad ne commit-uju (u `.gitignore`)
+- Prisma migracije se ne uređuju ručno — uvijek prvo `schema.prisma`
+- JWT secret mijenjati za svako okruženje
+- Upload direktorijumi su gitignored
